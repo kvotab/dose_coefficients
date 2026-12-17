@@ -1,0 +1,1718 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <meta http-equiv="Content-Security-Policy" content="base-uri 'self'; object-src 'none'">
+  <title>Dose Coefficients — kvot ab</title>
+  <meta name="description" content="Committed equivalent and effective dose coefficients for members of the public, by age at intake, for ingestion and inhalation of radionuclides, calculated in your browser with the ICRP's own models: the ICRP 60 system of Publications 56–72 (the values compiled in Publication 119) or the ICRP 103 system of Publication 158 and its Parts 2 and 3; and dose rate coefficients for external exposure to radionuclides in air, water and soil, as Federal Guidance Reports 12 and 15 calculate them.">
+  <link rel="canonical" href="https://kvotab.se/dose_coefficients.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="kvot ab">
+  <meta property="og:title" content="Dose Coefficients — kvot ab">
+  <meta property="og:description" content="Age-dependent dose coefficients for members of the public from the ICRP biokinetic and dosimetric models, in the ICRP 60 or the ICRP 103 system: retention, excretion, the models themselves and how the doses build up.">
+  <meta property="og:url" content="https://kvotab.se/dose_coefficients.html">
+  <meta property="og:image" content="https://kvotab.se/resources/images/kvot-logotype.png">
+  <meta name="twitter:card" content="summary">
+  <script src="https://cdn.plot.ly/plotly-2.27.0.min.js" integrity="sha384-Hl48Kq2HifOWdXEjMsKo6qxqvRLTYqIGbvlENBmkHAxZKIGCXv43H6W1jA671RzC" crossorigin="anonymous"></script>
+  <script>
+    // Set the theme before first paint so dark-mode visitors get no white flash.
+    (function () {
+      try {
+        var t = localStorage.getItem('kvot-theme');
+        if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', t);
+        // the full window (the tab bar's button): no site header or footer, from the first paint
+        if (localStorage.getItem('kvot.dose.full') === '1') document.documentElement.classList.add('dc-full');
+      } catch (e) { /* storage unavailable — site.js will apply the default */ }
+    })();
+  </script>
+  <link rel="stylesheet" href="./resources/css/kvot.css?v=20261209">
+  <link rel="stylesheet" href="./resources/css/kvot-info.css?v=20261031">
+  <link rel="stylesheet" href="./dose_coefficients/css/dose_coefficients.css?v=20261031">
+  <!-- The page's own mark: the four letters of the ICRP's logotype in the kvot
+       mark's language (see dose-icon.svg). The 32 px PNG comes first, for a
+       browser that will not take an SVG (Safari before version 26); Chrome and
+       Firefox take the SVG, which stays sharp on a high-density screen, and the
+       PNG's size keeps Chrome from fetching the PNG as well. -->
+  <link rel="icon" href="./resources/images/dose-icon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="./resources/images/dose-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./resources/images/dose-icon-180.png">
+</head>
+<body>
+  <header></header>
+
+  <div class="content">
+    <div class="dc" id="dcRoot">
+      <!-- ===================== the settings column ===================== -->
+      <aside class="dc-side" id="dcSide">
+        <p class="dc-side-note" id="dcSideNote" role="note" hidden></p>
+        <div class="dc-side-scroll">
+
+          <div class="kvot-info-sec">
+            <span class="kvot-info-slot" data-info-key="sec:system"></span>
+            <details class="dc-sec" open>
+              <summary><span class="dc-sec-title">System</span></summary>
+              <label class="dc-radio"><input type="radio" name="dcSystem" value="60" data-on-change="dc:systemChanged">
+                <span><b>ICRP 60</b> · Publications 56, 67, 69, 71 and 72, as compiled in Publication 119</span></label>
+              <label class="dc-radio"><input type="radio" name="dcSystem" value="103" checked data-on-change="dc:systemChanged">
+                <span><b>ICRP 103</b> · Publication 158 (Part 1) and the consultation drafts of Parts 2 and 3</span></label>
+              <div class="dc-row">
+                <div class="kvot-info-line dc-label-line"><label for="dcDecay">Decay data</label><span class="kvot-info-slot" data-info-key="set:decay"></span></div>
+                <select id="dcDecay" data-on-change="dc:decayChanged"><option value="">ICRP 107, the system’s own</option></select>
+                <div class="dc-decay-tools">
+                  <button type="button" class="dc-btn secondary small" id="dcDecayOpen" data-on-click="dc:decayOpen" data-tip="Open an ENSDF release zip as NNDC publishes it, or ENSDF text files, from your computer: its decay data are made in your browser and kept there. Nothing is uploaded.">Open ENSDF…</button>
+                  <button type="button" class="dc-btn secondary small" id="dcDecayForget" data-on-click="dc:decayForget" data-tip="Stop keeping this release in the browser, here and on the ENSDF pages" hidden>Forget</button>
+                  <input type="file" id="dcDecayFile" multiple hidden aria-label="ENSDF files to open" data-on-change="dc:decayFile">
+                </div>
+                <p class="dc-muted" id="dcDecayNote"></p>
+              </div>
+            </details>
+          </div>
+
+          <div class="kvot-info-sec">
+            <span class="kvot-info-slot" data-info-key="sec:nuclide"></span>
+            <details class="dc-sec" open>
+              <summary><span class="dc-sec-title">Radionuclide</span><span class="dc-count" id="dcNuclideCount"></span></summary>
+              <div class="dc-row">
+                <div class="kvot-info-line dc-label-line"><label for="dcNuclide">Nuclide</label><span class="kvot-info-slot" data-info-key="set:nuclide"></span></div>
+                <div class="dc-combo">
+                  <input id="dcNuclide" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="dcNuclideList" autocomplete="off" spellcheck="false" placeholder="e.g. Cs-137" data-on-change="dc:nuclideChanged" data-on-input="dc:nuclideTyped">
+                  <ul id="dcNuclideList" class="dc-suggest" role="listbox" aria-label="Radionuclides" hidden></ul>
+                </div>
+                <p class="dc-muted" id="dcNuclideNote"></p>
+              </div>
+            </details>
+          </div>
+
+          <div class="kvot-info-sec">
+            <span class="kvot-info-slot" data-info-key="sec:intake"></span>
+            <details class="dc-sec" open>
+              <summary><span class="dc-sec-title">Intake</span></summary>
+              <div class="dc-row">
+                <div class="kvot-info-line dc-label-line"><label>Route</label><span class="kvot-info-slot" data-info-key="set:route"></span></div>
+                <div class="dc-seg" role="radiogroup" aria-label="Route of intake">
+                  <label><input type="radio" name="dcRoute" value="ingestion" checked data-on-change="dc:routeChanged"><span>Ingestion</span></label>
+                  <label><input type="radio" name="dcRoute" value="inhalation" data-on-change="dc:routeChanged"><span>Inhalation</span></label>
+                  <label><input type="radio" name="dcRoute" value="injection" data-on-change="dc:routeChanged"><span>Injection</span></label>
+                  <label><input type="radio" name="dcRoute" value="external" data-on-change="dc:routeChanged"><span>External</span></label>
+                </div>
+              </div>
+              <div class="dc-row">
+                <div class="kvot-info-line dc-label-line"><label for="dcForm" id="dcFormLabel">Chemical or physical form</label><span class="kvot-info-slot" data-info-key="set:form"></span></div>
+                <select id="dcForm" data-on-change="dc:formChanged"></select>
+                <p class="dc-muted" id="dcFormNote"></p>
+              </div>
+              <div class="dc-row" id="dcAmadRow" hidden>
+                <div class="kvot-info-line dc-label-line"><label for="dcAmad">Aerosol size</label><span class="kvot-info-slot" data-info-key="set:amad"></span></div>
+                <select id="dcAmad" data-on-change="dc:settingChanged"></select>
+              </div>
+            </details>
+          </div>
+
+          <div class="kvot-info-sec">
+            <span class="kvot-info-slot" data-info-key="sec:ages"></span>
+            <details class="dc-sec" open>
+              <summary><span class="dc-sec-title" id="dcAgesTitle">Ages at intake</span></summary>
+              <div class="dc-ages" id="dcAges">
+                <label class="dc-check"><input type="checkbox" value="100" checked data-on-change="dc:settingChanged"><span id="dcAgeFirst">3 months</span></label>
+                <label class="dc-check"><input type="checkbox" value="365" checked data-on-change="dc:settingChanged"><span>1 year</span></label>
+                <label class="dc-check"><input type="checkbox" value="1825" checked data-on-change="dc:settingChanged"><span>5 years</span></label>
+                <label class="dc-check"><input type="checkbox" value="3650" checked data-on-change="dc:settingChanged"><span>10 years</span></label>
+                <label class="dc-check"><input type="checkbox" value="5475" checked data-on-change="dc:settingChanged"><span>15 years</span></label>
+                <label class="dc-check"><input type="checkbox" value="7300" checked data-on-change="dc:settingChanged"><span>Adult</span></label>
+              </div>
+            </details>
+          </div>
+
+          <div class="kvot-info-sec" id="dcCalcSec">
+            <span class="kvot-info-slot" data-info-key="sec:calc"></span>
+            <details class="dc-sec">
+              <summary><span class="dc-sec-title">Calculation</span></summary>
+              <div class="dc-row">
+                <div class="kvot-info-line dc-label-line"><label for="dcCutoff">Decay chain cut-off</label><span class="kvot-info-slot" data-info-key="set:cutoff"></span></div>
+                <span class="dc-desc">progeny carrying less than this share of the energy emitted in 100 years are left out</span>
+                <select id="dcCutoff" data-on-change="dc:settingChanged">
+                  <option value="0">none: the whole chain</option>
+                  <option value="1e-5">0.001 %</option>
+                  <option value="1e-4" selected>0.01 %</option>
+                  <option value="1e-3">0.1 %</option>
+                </select>
+              </div>
+              <div class="dc-row">
+                <div class="kvot-info-line dc-label-line"><label for="dcRtol">Relative tolerance</label><span class="kvot-info-slot" data-info-key="set:rtol"></span></div>
+                <select id="dcRtol" data-on-change="dc:settingChanged">
+                  <option value="1e-4">1E-4 (faster)</option>
+                  <option value="1e-6" selected>1E-6</option>
+                  <option value="1e-8">1E-8 (slower)</option>
+                </select>
+              </div>
+            </details>
+          </div>
+        </div>
+        <div class="dc-side-foot">
+          <details class="dc-size" id="dcSize" hidden>
+            <summary><span class="dc-size-kicker">Model</span> <span id="dcSizeSum"></span></summary>
+            <div class="dc-size-body" id="dcSizeBody"></div>
+          </details>
+          <div class="dc-actions">
+            <button type="button" class="dc-btn" id="dcRun" data-on-click="dc:run">Calculate</button>
+            <button type="button" class="dc-btn secondary" id="dcStop" data-on-click="dc:stop" hidden>Stop</button>
+          </div>
+          <div class="dc-status" id="dcStatus" role="status" aria-live="polite">Choose a radionuclide and press Calculate.</div>
+        </div>
+      </aside>
+      <div class="dc-resize" id="dcResize" role="separator" aria-orientation="vertical" aria-label="Resize the settings panel" tabindex="0"></div>
+
+      <!-- ===================== the work area ===================== -->
+      <main class="dc-main">
+        <!-- In the full window (the button at the right end) the kvot mark goes to the home page
+             and the site's theme switch is beside the button (site.js keeps its icon and title). -->
+        <div class="dc-tabbar">
+          <a class="dc-homelink dc-fullonly" href="./index.html" title="kvot ab: the home page"><img src="./resources/images/kvot-logotype.svg" alt="kvot ab: the home page" width="20" height="20"></a>
+          <nav class="dc-tabs" role="tablist" aria-label="Results">
+            <button type="button" role="tab" class="active" data-tab="coef" data-on-click="dc:tab">Coefficients</button>
+            <button type="button" role="tab" data-tab="retention" data-on-click="dc:tab">Retention</button>
+            <button type="button" role="tab" data-tab="model" data-on-click="dc:tab">Model</button>
+            <button type="button" role="tab" data-tab="chain" data-on-click="dc:tab">Decay chain</button>
+            <button type="button" role="tab" data-tab="batch" data-on-click="dc:tab">Batch</button>
+            <button type="button" role="tab" data-tab="risk" data-on-click="dc:tab">Risk</button>
+            <button type="button" role="tab" data-tab="radon" data-on-click="dc:tab">Radon at home</button>
+            <button type="button" role="tab" data-tab="help" data-on-click="dc:tab">Help</button>
+          </nav>
+          <span class="dc-tabend">
+            <button type="button" class="theme-toggle dc-fullonly" data-on-click="kvot:toggleTheme" title="Switch to dark mode" aria-label="Switch to dark mode">🌙</button>
+            <button type="button" class="dc-fullbtn" id="dcFull" data-on-click="dc:full" aria-pressed="false" aria-label="Full window" title="Full window: the page without the site’s header and footer">
+              <!-- four corners: out to the full window, or in again (the stylesheet shows the one that fits) -->
+              <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path class="dc-full-out" d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/><path class="dc-full-in" d="M6 2v4H2M10 2v4h4M14 10h-4v4M2 10h4v4"/></svg>
+            </button>
+          </span>
+        </div>
+
+        <section class="dc-pane" id="pane-coef" role="tabpanel">
+          <p class="dc-empty" id="dcCoefEmpty">The committed effective and equivalent dose coefficients by age at intake appear here once calculated.</p>
+          <div class="dc-stale-note" id="dcCoefStale" role="status" hidden></div>
+          <div id="dcCoef" hidden>
+            <div class="dc-toolbar">
+              <div class="dc-headline" id="dcHeadline"></div>
+              <span class="dc-spacer"></span>
+              <label id="dcRateLabel" hidden data-tip="The dose rate per second, as the Federal Guidance Reports give it, per hour or per year">Rate per <select id="dcRate" data-on-change="dc:redraw"><option value="s" selected>second</option><option value="h">hour</option><option value="y">year</option></select></label>
+              <label>Digits <select id="dcDigits" data-on-change="dc:redraw"><option value="2" selected>2, as ICRP</option><option value="3">3</option><option value="4">4</option></select></label>
+              <button type="button" class="dc-btn secondary small" data-on-click="dc:csv">Save as CSV</button>
+              <span class="kvot-info-slot" data-info-key="tab:coef"></span>
+            </div>
+            <div class="dc-table-wrap"><table class="dc-table" id="dcETable"></table></div>
+            <h3 class="dc-h3" id="dcHHead">Committed equivalent dose <span class="dc-unit">Sv per Bq</span></h3>
+            <!-- One row above the tissues: the sex (ICRP 103 intakes) or the progeny (external
+                 exposure), and the bars of each tissue's share of e. -->
+            <div class="dc-toolbar dc-hbar">
+              <div class="dc-seg small" id="dcProgenyBar" role="radiogroup" aria-label="Progeny" hidden>
+                <label><input type="radio" name="dcProgeny" value="alone" checked data-on-change="dc:redraw"><span>The nuclide alone</span></label>
+                <label><input type="radio" name="dcProgeny" value="with" data-on-change="dc:redraw"><span>With its progeny in equilibrium</span></label>
+              </div>
+              <div class="dc-seg small" id="dcSexBar" role="radiogroup" aria-label="Sex">
+                <label><input type="radio" name="dcSex" value="avg" checked data-on-change="dc:redraw"><span>Average of the sexes</span></label>
+                <label><input type="radio" name="dcSex" value="M" data-on-change="dc:redraw"><span>Male</span></label>
+                <label><input type="radio" name="dcSex" value="F" data-on-change="dc:redraw"><span>Female</span></label>
+              </div>
+              <label class="dc-check dc-shares-check" data-tip="A bar in each cell, as long as the tissue’s share of the effective dose at that age (the whole cell being all of e): solid for the terms of e (the weighted tissues and the remainder), light for their parts (the remainder’s tissues; the testes and ovaries of the gonads; the halves of the colon)"><input type="checkbox" id="dcShares" data-on-change="dc:shares"><span>Bars: each tissue’s share of e</span></label>
+            </div>
+            <div class="dc-table-wrap"><table class="dc-table" id="dcHTable"></table></div>
+            <div class="dc-notes" id="dcNotes"></div>
+          </div>
+        </section>
+
+        <section class="dc-pane" id="pane-retention" role="tabpanel" hidden>
+          <p class="dc-empty" id="dcRetEmpty">Retention, excretion and how the dose builds up after the intake appear here once calculated.</p>
+          <div class="dc-stale-note" id="dcRetStale" role="status" hidden></div>
+          <div id="dcRet" hidden>
+            <div class="dc-toolbar">
+              <label>Age at intake <select id="dcRetAge" data-on-change="dc:redraw"></select></label>
+              <label>Nuclide <select id="dcRetNuclide" data-on-change="dc:redraw"></select></label>
+              <label>Activity in <select id="dcRetWhat" data-on-change="dc:redraw">
+                <option value="groups" selected>body regions</option>
+                <option value="regions">source regions</option>
+                <option value="members">the whole body, each chain member</option>
+              </select></label>
+              <label>Dose by <select id="dcRetSplit" data-on-change="dc:redraw">
+                <option value="region" selected>body region of the activity</option>
+                <option value="source">source region of the activity</option>
+                <option value="member">chain member</option>
+                <option value="tissue">tissue receiving it</option>
+                <option value="none">nothing: the total only</option>
+              </select></label>
+              <span class="dc-spacer"></span>
+              <span class="kvot-info-slot" data-info-key="tab:retention"></span>
+            </div>
+            <div class="plot" id="dcPlotRet"></div>
+            <div class="plot" id="dcPlotExc"></div>
+            <div class="plot" id="dcPlotDose"></div>
+          </div>
+        </section>
+
+        <section class="dc-pane" id="pane-model" role="tabpanel" hidden>
+          <p class="dc-empty" id="dcModelEmpty">The models behind the calculation (systemic model, respiratory and alimentary tracts, absorption) appear here once a radionuclide and its form are chosen.</p>
+          <div id="dcModel" hidden>
+            <div class="dc-pane-head" id="dcModelHead"></div>
+            <div class="dc-toolbar">
+              <label>Member <select id="dcModelMember" data-on-change="dc:redraw"></select></label>
+              <label>Age at intake <select id="dcModelAge" data-on-change="dc:modelAge"></select></label>
+              <label>Show <select id="dcModelShow" data-on-change="dc:modelView">
+                <option value="model">Model</option>
+                <option value="activity">Activity in the body</option>
+                <option value="dose">Effective dose</option>
+              </select></label>
+              <select id="dcModelDose" data-on-change="dc:modelView" aria-label="Which effective dose" hidden>
+                <option value="received">received up to the time</option>
+                <option value="rate">rate at the time</option>
+              </select>
+              <select id="dcModelFrom" data-on-change="dc:modelView" aria-label="From the activity of" hidden>
+                <option value="member">from this member</option>
+                <option value="chain">from the whole chain</option>
+              </select>
+              <span class="dc-spacer"></span>
+              <span class="kvot-info-slot" data-info-key="tab:model"></span>
+            </div>
+            <div class="dc-model-text" id="dcModelText"></div>
+            <div class="dc-buckets" id="dcBuckets" hidden>
+              <div class="dc-toolbar">
+                <input type="range" class="dc-range" id="dcBucketsT" min="0" max="0" step="1" value="0" aria-label="Time after intake" data-on-input="dc:bucketsTime">
+                <output class="dc-buckets-time" id="dcBucketsTime" for="dcBucketsT"></output>
+                <button type="button" class="dc-btn small secondary" id="dcBucketsPlay" data-on-click="dc:bucketsPlay">Run through</button>
+              </div>
+              <div class="dc-bucket-note"><p class="dc-muted" id="dcBucketsNote"></p><p class="dc-muted dc-sizer" id="dcBucketsSizer" aria-hidden="true"></p></div>
+              <div class="dc-bucket-extra" id="dcBucketsExtra"></div>
+            </div>
+            <div class="dc-model-figs" id="dcModelFigs">
+              <div class="dc-diagram" id="dcDiagram"></div>
+              <figure class="dc-body" id="dcBody" hidden></figure>
+            </div>
+            <h3 class="dc-h3">Transfer coefficients <span class="dc-unit">per day</span></h3>
+            <div class="dc-table-wrap"><table class="dc-table" id="dcTransfers"></table></div>
+            <div id="dcIntakeModel"></div>
+          </div>
+        </section>
+
+        <section class="dc-pane" id="pane-chain" role="tabpanel" hidden>
+          <p class="dc-empty" id="dcChainEmpty">The decay chain appears here once a radionuclide is chosen, and the number of nuclear transformations in each source region once calculated.</p>
+          <div id="dcChain" hidden>
+            <div class="dc-pane-head" id="dcChainHead"></div>
+            <div class="dc-stale-note" id="dcChainStale" role="status" hidden></div>
+            <div class="dc-toolbar">
+              <div class="dc-muted" id="dcChainNote"></div>
+              <span class="dc-spacer"></span>
+              <label>Transformations at age <select id="dcChainAge" data-on-change="dc:redraw"></select></label>
+              <span class="kvot-info-slot" data-info-key="tab:chain"></span>
+            </div>
+            <div class="dc-table-wrap"><table class="dc-table" id="dcChainTable"></table></div>
+            <div class="dc-chain-decay" id="dcChainDecay" hidden></div>
+            <h3 class="dc-h3">Nuclear transformations in source regions <span class="dc-unit">per Bq taken in, over the commitment period</span></h3>
+            <div class="dc-table-wrap"><table class="dc-table" id="dcUTable"></table></div>
+          </div>
+        </section>
+
+        <section class="dc-pane" id="pane-batch" role="tabpanel" hidden>
+          <div class="dc-toolbar">
+            <div class="dc-headline">Batch calculation <span class="dc-head-note">many radionuclides, forms, aerosol sizes and ages at once, in one table</span></div>
+            <span class="dc-spacer"></span>
+            <span class="kvot-info-slot" data-info-key="tab:batch"></span>
+          </div>
+          <form class="dc-batch-form" id="dcBatchForm" autocomplete="off"></form>
+          <div class="dc-batch-show" id="dcBatchShow"></div>
+          <div class="dc-stale-note" id="dcBatchNotice" role="status" hidden></div>
+          <div class="dc-toolbar" id="dcBatchTools" hidden>
+            <span class="dc-muted dc-batch-caption" id="dcBatchCaption"></span>
+            <span class="dc-spacer"></span>
+            <button type="button" class="dc-btn secondary small" data-on-click="dc:batchCsv">Save as CSV</button>
+            <button type="button" class="dc-btn secondary small" data-on-click="dc:batchExcel">Save as Excel</button>
+          </div>
+          <p class="dc-muted" id="dcBatchFileNote" aria-live="polite"></p>
+          <div class="dc-table-wrap"><table class="dc-table dc-batch-table" id="dcBatchTable"></table></div>
+        </section>
+
+        <section class="dc-pane" id="pane-risk" role="tabpanel" hidden>
+          <div class="dc-toolbar">
+            <div class="dc-seg small" role="radiogroup" aria-label="Exposed population">
+              <label><input type="radio" name="dcRiskPop" value="whole" checked data-on-change="dc:redraw"><span>Whole population</span></label>
+              <label><input type="radio" name="dcRiskPop" value="adult" data-on-change="dc:redraw"><span>Adult workers</span></label>
+            </div>
+            <span class="dc-spacer"></span>
+            <span class="kvot-info-slot" data-info-key="tab:risk"></span>
+          </div>
+          <div id="dcRisk"></div>
+        </section>
+
+        <section class="dc-pane" id="pane-radon" role="tabpanel" hidden>
+          <div class="dc-toolbar">
+            <div class="dc-seg small" role="radiogroup" aria-label="Gas">
+              <label><input type="radio" name="dcRadonKind" value="radon" checked data-on-change="dc:radonKind"><span>Radon, <sup>222</sup>Rn</span></label>
+              <label><input type="radio" name="dcRadonKind" value="thoron" data-on-change="dc:radonKind"><span>Thoron, <sup>220</sup>Rn</span></label>
+            </div>
+            <label class="dc-radon-decay">Decay data <select id="dcRadonDecay" data-on-change="dc:radonDecay"><option value="">ICRP 107, the system’s own</option></select></label>
+            <span class="dc-spacer"></span>
+            <span class="kvot-info-slot" data-info-key="tab:radon"></span>
+          </div>
+          <div class="dc-radon-inputs">
+            <label><span>Unattached fraction f<sub>p</sub></span><input type="number" id="dcRadonFp" step="0.01" min="0" max="1" data-on-input="dc:radonParams"></label>
+            <label><span>Nucleation share of the attached, f<sub>pn</sub></span><input type="number" id="dcRadonFpn" step="0.01" min="0" max="1" data-on-input="dc:radonParams"></label>
+            <label id="dcRadonFLabel"><span>Equilibrium factor F</span><input type="number" id="dcRadonF" step="0.05" min="0.01" max="1" data-on-input="dc:radonParams"></label>
+            <label><span id="dcRadonCLabel">Radon concentration, Bq m<sup>−3</sup></span><input type="number" id="dcRadonC" step="10" min="0" value="300" data-on-input="dc:radonParams"></label>
+            <label><span>Hours a year at home</span><input type="number" id="dcRadonHours" step="100" min="0" max="8766" value="7000" data-on-input="dc:radonParams"></label>
+            <button type="button" class="dc-btn secondary" data-on-click="dc:radonDefaults">Reference values</button>
+          </div>
+          <div id="dcRadon"></div>
+        </section>
+
+        <dialog id="dcGet" class="dc-get" aria-labelledby="dcGetTitle">
+          <h3 id="dcGetTitle" class="dc-get-title">A release from NNDC</h3>
+          <div class="dc-get-body" id="dcGetBody"></div>
+          <div class="dc-get-actions">
+            <button type="button" class="dc-btn secondary" data-on-click="dc:getClose">Close</button>
+            <button type="button" class="dc-btn" id="dcGetOpen" data-on-click="dc:getOpen">Open the downloaded file…</button>
+          </div>
+        </dialog>
+
+        <section class="dc-pane dc-help" id="pane-help" role="tabpanel" hidden>
+          <h2>Dose coefficients for members of the public</h2>
+          <p>A dose coefficient is the committed dose per becquerel taken into the body: the equivalent dose to an
+            organ or tissue, or the effective dose, received over the 50 years after an adult’s intake, or up to age
+            70 after a child’s. This page calculates them the way the ICRP does, from the ICRP’s biokinetic models
+            (where the radionuclide goes in the body and how long it stays) and dosimetric models (how much of the
+            energy emitted in one place is absorbed in another), for intakes by ingestion and inhalation (and, in the
+            ICRP 103 system, direct uptake to blood) at the six reference ages of the ICRP’s publications for members of
+            the public: 3 months, 1, 5, 10 and 15 years, and adults. Choose the system, the radionuclide, the route and
+            the chemical form on the left. The route External gives instead the dose rate of a person in contaminated air,
+            water or soil, as the US Federal Guidance Reports 12 and 15 calculate it (see External exposure below). The button at the right end of the tabs gives the page the whole window,
+            without the site’s header and footer; the kvot mark at the left of the tabs then goes to the home page, and
+            the switch beside the button changes between light and dark. The page remembers the choice.</p>
+
+          <h3 id="help-systems">The two systems</h3>
+          <p>The <b>ICRP 60 system</b> is the one of the ICRP’s 1990 Recommendations: the age-dependent models of
+            Publications 56, 67, 69 and 71, whose dose coefficients Publication 72 tabulated and Publication 119
+            compiled. It is still the basis of many national regulations and of the IAEA Basic Safety Standards’
+            tables. The <b>ICRP 103 system</b> is the one of the 2007 Recommendations: new tissue weighting factors,
+            voxel phantoms of reference persons of both sexes, the revised respiratory tract model of Publication 130,
+            the alimentary tract model of Publication 100 and revised systemic models. For members of the public its
+            coefficients are being published element by element: Part 1 (Publication 158, 2024) covers hydrogen to
+            radium, Part 2 (the lanthanides and actinides) and Part 3 (35 more elements, beryllium to francium) were out
+            for consultation as drafts when this page was made. The two systems give different numbers for the same intake, sometimes by a factor of several; the
+            page tells you which one each result comes from.</p>
+
+          <h3 id="help-60">The ICRP 60 system as calculated here</h3>
+          <p>The coefficients of Publications 67 to 72 were generated with PLEIADES, the program of the United
+            Kingdom’s National Radiological Protection Board (Fell, Phipps and Smith 2007), and checked by the ICRP’s
+            Task Group on Dose Calculations against other, independently written programs. One of those is distributed
+            with its data: DCAL (Eckerman and Leggett, ORNL/TM-2001/190), of Oak Ridge National Laboratory. This page
+            reads DCAL’s own model and data files and follows its method. Where PLEIADES calculated otherwise, as its
+            authors describe it and as the ICRP’s database of dose coefficients shows, it follows PLEIADES; the items
+            say where:</p>
+          <ul>
+            <li><b>Respiratory tract</b>: the ICRP 66 model, Types F, M and S and the gas and vapour classes, with
+              DCAL’s age-dependent deposition fractions for members of the public (1 µm AMAD by default). At
+              1 µm, the particle size of Publication 72’s coefficients, the bronchi, the bronchioles and the
+              alveolar region take what Publication 71 tabulates as the regional deposition, in percent of the
+              intake with two decimals: 1.29, 1.95 and 11.48 % for the adult, where DCAL’s file gives each
+              compartment to four figures, which add up to 1.2860, 1.9510 and 11.4800 %. The ICRP’s database of
+              dose coefficients has the two-decimal figures at 1 µm at every age: by the file’s fractions the
+              bronchi would get 0.3 % less than the database’s dose for the adult and 0.5 % more at 5 years.
+              At its nine other particle sizes, from 0.001 to 10 µm, the database has the file’s fractions, and
+              the doses to the parts of the airways calculated here are its own to five figures. One mass has a
+              figure more than in DCAL’s file: the newborn’s alveolar region, 0.05145 kg for 0.0514, without
+              which the alveolar region after an intake at 3 months gets 0.06 % more than in the database at
+              every particle size.</li>
+            <li><b>Gastrointestinal tract</b>: the ICRP 30 model (stomach, small intestine, upper and lower large
+              intestine), absorption f<sub>1</sub> from the small intestine with its age-dependent values. What
+              the airways clear to the throat is swallowed and absorbed by the f<sub>1</sub> of what was breathed
+              in: the absorption Type’s for particles, and for a gas or vapour the element’s, or its own where
+              DCAL’s library has one. That is sulphur’s: of sulphur dioxide and carbon disulphide the infant
+              absorbs all and everyone from 1 year 0.8, while sulphur swallowed is absorbed completely at every
+              age. With it the effective dose after sulphur dioxide is the database’s within 0.05 % at every
+              age and every tissue within 0.2 % (with the f<sub>1</sub> of sulphur swallowed the body’s
+              tissues would get 2 % more from 1 year on and the lower large intestine an eighth less).</li>
+            <li><b>Gases and vapours</b>: those of Publication 72’s Table A.3 – tritiated water, tritium gas,
+              tritiated methane and organically bound tritium; carbon vapour, dioxide and monoxide; sulphur
+              dioxide and carbon disulphide; nickel carbonyl; ruthenium tetroxide; tellurium, iodine and mercury
+              vapours and methyl iodide – and methane labelled with carbon, which the ICRP’s database has beside
+              them. DCAL’s library has a file for each but three, which the page has by the models of
+              Publication 71 as the database’s help states them: of tritiated methane 1 % is absorbed and
+              becomes tritiated water (tritium gas is the same with 0.01 %); carbon vapour, the organic
+              compounds, is absorbed completely and follows organic carbon from blood on; and of methane 1 % is
+              absorbed, half of it becoming carbon dioxide and half organic carbon, in three compartments of
+              the body with 9, 40.5 and 50.5 % and carbon dioxide’s half-times. The effective doses after the
+              three are the database’s within 0.01 % at every age. Chromium swallowed has two forms as in Publication 72’s
+              Table A.1, hexavalent (f<sub>1</sub> 0.1, for the infant 0.2) and trivalent (0.01 and 0.02), the
+              second by DCAL’s file for it.</li>
+            <li><b>Urinary bladder</b>: emptied at 40, 32 and 12 d<sup>−1</sup> at 3 months, 1 year and from 5 years
+              (Publication 67).</li>
+            <li><b>Systemic models</b>: the ones of Publications 56–71 as DCAL’s FGR-13 library holds them, with the
+              transfer rates interpolated linearly in age, and the adult at 25 years for bone-seeking elements. Progeny
+              follow the kinetics DCAL’s batch files give them: shared with the parent, or independent with the
+              element-specific models for lead, radium, thorium and uranium chains, iodine from tellurium and noble
+              gases. Ten elements (phosphorus, vanadium, chromium, zinc, niobium, molybdenum, palladium, tin, tantalum
+              and tungsten) have what they deposit in bone on the bone surfaces for a nuclide of 15 days or less and
+              through the bone volume for a longer-lived one. Two longer-lived ones are on the surfaces all the same,
+              as the ICRP has them: <sup>48</sup>V (16 days; “V-49 is retained in bone volume and all other isotopes
+              are retained on bone surfaces”, in the notes of the ICRP’s database of dose coefficients) and
+              <sup>95</sup>Nb (35 days), whose bone surface and red marrow doses in the database are those of the
+              surface model within 0.1 % at every age and by every route; the volume model gives the bone surfaces as
+              little as a fifth of that. For the other nuclides of the ten elements the database’s doses are those of
+              the split at 15 days. Gold goes from blood to the tissues of the whole body and nowhere else, as in
+              Publication 30; DCAL’s file also passes 2.8 % of it straight from blood to the urinary bladder, with
+              which every tissue would get 2.2–2.5 % less than in the database after gold breathed in as Type F,
+              and the bladder wall 1.8 % more. Where Publication 30 has an element go to its tissues at once (gold,
+              fluorine, thallium), it spends no time in blood here: DCAL’s files give it a minute and a half there,
+              in which a hundredth of <sup>18</sup>F decays, and that took 0.7 % from the bone surface’s dose and
+              added 0.7 % to the muscle’s and 1.5 % to the bladder wall’s. Potassium, which those files treat the
+              same way, passes the transfer compartment of Publication 30 with a half-time of 0.25 days, as the
+              database’s <sup>40</sup>K and <sup>42</sup>K show: their doses follow it in time within 0.1 %, where
+              without the quarter day the tissues got 0.9 % less and the bladder wall 7 % more on the first day.
+              Nickel’s 30 % that Publication 67 gives “to all organs (including kidneys)” is in two places, as in
+              the ICRP’s coefficients: the kidneys’ share of it, their mass over the body’s at the age of the
+              intake (0.65 % at 3 months, 0.45 % in the adult), in a kidney compartment of its own, and the rest in
+              the other tissues. DCAL’s file has it in the whole body as one source, with which the tissues got
+              0.7 % less than in the database and the kidneys after an intake in childhood 4–8 % less, since
+              the kidneys make up less of the body as it grows; this way <sup>63</sup>Ni’s doses follow the
+              database’s in time within 0.1 % at every age. Germanium goes half to the kidneys and half
+              “uniformly distributed throughout all other organs and tissues of the body” (Publication 30), and that
+              half is the rest of the body here too, which gives the kidneys nothing; DCAL’s file has it in the whole
+              body as one source, with which the kidneys got 1.18–1.26 times the database’s dose after every
+              isotope at every age and the other tissues 1 % less. This way all are within 0.1 % (the small
+              intestine’s wall at 5 years of age apart, below). Iron’s “other soft tissues” (Publication 69) are the
+              rest of the body, which gives its electrons to no organ the model names; DCAL’s file has them as one
+              source that irradiates the liver, the spleen and the red marrow too, with which the spleen got 23 %
+              more than in the database on the first day after <sup>55</sup>Fe and the liver 3 % more in the long
+              run. This way they are within 0.15 % of it for the adult. Three things about how iron leaves the
+              body are also as the database’s doses have them. What the store in the soft tissues loses, which
+              DCAL’s file sends out of the body past every tissue, leaves half in the urine and half in the
+              faeces (the database’s rule where a model names no route), by the urinary bladder and by the lower
+              large intestine: the adult’s bladder wall then follows the database’s dose as the muscle does, to
+              0.01 %, and the intestine’s wall stays within 0.1 % (0.16 % and 0.4 % behind otherwise). The bladder
+              empties at 12 d<sup>−1</sup> at every age, where the other elements have Publication 67’s 40 and
+              32 d<sup>−1</sup> at 3 months and 1 year: on the first day after iron is swallowed at those ages
+              the bladder wall got 0.79 and 0.86 of the database’s dose, and gets it within 0.04 %. And at
+              3 months the store loses 5.63 × 10<sup>−4</sup> d<sup>−1</sup>, the adult’s rate, where DCAL’s file
+              has 4.29 × 10<sup>−3</sup>: with the file’s every tissue fell 1.2–1.9 % behind the database from a
+              year after an intake at 3 months on, and with the adult’s the muscle, liver, spleen and red marrow
+              follow it within 0.13 % at every time. After an intake at 1 year the tissues get 0.2–0.35 % more
+              than in the database between the first week and the first month, for a reason not found.
+              Caesium’s retention (Publication 56) has two components from 5 years on and one before, at 3 months
+              and 1 year; the first component has no share and no loss at those ages, as the database’s own table
+              has it, and both grow from nothing to their 5-year values. DCAL’s file has the one component as two
+              equal halves, the same at those ages but not between them and 5 years: by it the body’s tissues would
+              get 0.94 of the database’s dose after <sup>135</sup>Cs breathed in as Type M or S at 1 year of age
+              (0.74–0.84 of it in the years to age 6, as the caesium reaches the blood slowly), 0.98 after
+              <sup>137</sup>Cs Type M. This way <sup>135</sup>Cs follows the database in time at every age and by
+              every route, within 0.1 %.</li>
+            <li><b>Growing up</b>: an intake before adulthood is calculated in steps, as PLEIADES does it: within a
+              step the transfer rates and the specific effective energies are those of the age at its start. The steps
+              run from the intake and are 9 days long while one starts before the age of 1 year, 40 days from 1 to 5
+              years, 50 days from 5 to 15 years and 180 days from then to adulthood (20 years, or 25 for the
+              bone-seeking elements). Fell, Phipps and Smith give the range, “nine days in the first year of life to
+              half a year during adolescence”; the lengths are read off the ICRP’s database of dose coefficients,
+              which holds every dose integrated to ten times after the intake, with seven figures. DCAL lets the rates
+              and energies follow the age continuously, which gives a child 0.2 to 1.2 % less dose from a nuclide that
+              stays in the body for weeks or longer.</li>
+            <li><b>Decay data</b>: the radiations of Publication 38 as its tables print them. The data file that
+              comes with DCAL has every line of the evaluation, with yields to six figures; the publication printed
+              an abridged table for each nuclide, and the ICRP’s database of dose coefficients shows that
+              Publication 72’s coefficients were calculated from the tables. In a table a yield has three figures
+              and an energy four, and a yield that lies on the half is the lower figure (0.5075 of
+              <sup>65</sup>Zn’s gamma ray is 0.507). A nuclide of more than 32 radiations is listed without the
+              weak ones: the radiations fall in three categories – gamma rays, X-rays and annihilation photons;
+              beta particles, conversion and Auger electrons; alpha particles and their recoil nuclei – and one
+              that gives less than 0.1 % of the energy of its category is left out (less than 0.2 % where more
+              than 175 radiations are over 0.1 %). K X-rays count line by line,
+              L X-rays by series (Lα, Lβ, Lγ, Lη, Lℓ) and Auger electrons by group (KLL, KLX, KXY, LMM, LMX, LXY),
+              a series or a group being one radiation with one yield and a mean energy. A table ends with the energy of what it lists and of what it
+              leaves out, and the database puts the omitted energy back with the listed radiations of the same
+              category, each made stronger by the share of the category’s energy that was left out. That gives
+              back a little less than was left out, the square of that share, which shows only where much is left
+              out: the fifteen nuclides whose tables stop at 0.2 % leave out up to a fifth of a category’s energy,
+              and the database has 4.4 % less photon energy than the file for <sup>162</sup>Tm and 2.6 % less for
+              <sup>170</sup>Lu. Given all the omitted energy back, every tissue their photons reach would get that
+              much more than in the database. With three figures every dose after <sup>7</sup>Be is 0.39 % lower
+              than the file’s lines give (0.103 gamma rays per decay for 0.1034). And <sup>54</sup>Mn, whose table has one gamma ray of
+              0.835 MeV and none of the chromium X-rays of 5.4 keV that follow its electron capture, gives the
+              tissues far from it 0.19 % more than by the file and the tissue it lies in less, since the X-rays
+              would have stayed there and the gamma ray mostly leaves: the bone surfaces a tenth less after
+              swallowing it, the alveolar region 2.4 % less after breathing it in. On the first day after an
+              adult swallows a nuclide, when the models of the body matter least, the median of twelve tissues’
+              doses is within 0.015 % of the database’s for each of a dozen nuclides from <sup>7</sup>Be to
+              <sup>152</sup>Eu, and <sup>54</sup>Mn’s bone surfaces are in the end within 0.1 % of it; by the
+              file’s lines the medians are up to 0.4 % off and the bone surfaces 11 %. The beta spectra are the
+              file’s, since the tables have none.
+              Five nuclides that emit nothing but X-rays and Auger electrons show how closely the tables are met:
+              on the first day after <sup>55</sup>Fe, <sup>59</sup>Ni, <sup>53</sup>Mn, <sup>49</sup>V or
+              <sup>41</sup>Ca is breathed in, the alveolar region’s dose, nearly all of it absorbed where it is
+              emitted, is the database’s to its six figures, where the file’s lines give up to 0.05 % less.
+              DCAL calculates from the whole file, and decay data made from ENSDF are taken as they are.
+              One nuclide of Publication 72 is not in Publication 38: <sup>193m</sup>Ir, for which Publication 72
+              gives a half-life of 11.9 d. What its coefficients were calculated with is not published. The page
+              takes Publication 107’s radiations for it (as its file has them) and keeps Publication 72’s
+              half-life, and says so under the nuclide. Its effective dose then comes out 8 % above
+              Publication 72’s after swallowing, 4 % after breathing it in as Type M or S and 2–5 % as Type F
+              (6 % below at 3 months): the tissues that iridium in the body irradiates get 6 % more than in the
+              ICRP’s database and the walls of the gut 8 % more, the airways of the nose and throat up to 30 %
+              less. (With Publication 107’s half-life of 10.53 d the first would be 5 % below and the walls
+              7 % above, so the half-life is Publication 72’s and the energy per decay is what differs.)</li>
+            <li><b>Names</b>: the nuclides have the names of Publication 119, which names the states of a nuclide as
+              Publication 107 does (its Table 2.3): the ground state plainly, the excited states with m and n.
+              Publication 72 has the names of Publication 38, and they differ for some isomers. Two pairs are the
+              other way round: Publication 72’s Rh-102 (2.9 y) is Rh-102m here and its Rh-102m (207 d) is Rh-102,
+              its Ta-180 (1.0E13 y) is Ta-180m and its Ta-180m (8.1 h) is Ta-180. Ten pairs stand under one name
+              there, told apart by their half-lives: of its two Nb-89 the one of 1.10 h is Nb-89m here, of In-110
+              the one of 1.15 h In-110m, of Sb-120 the one of 5.76 d Sb-120m, of Sb-128 the one of 0.173 h Sb-128m,
+              of Eu-150 the one of 12.6 h Eu-150m, of Re-182 the one of 12.7 h Re-182m, of Ir-186 the one of
+              1.75 h Ir-186m and of Np-236 the one of 22.5 h Np-236m; of its two Tb-156m the one of 5.0 h is
+              Tb-156n, of its two Ir-190m the one of 3.1 h Ir-190n. And five stand under a name that here is
+              another state’s or none’s: its Nb-98 (0.858 h) is Nb-98m, its Sb-124m (0.337 h) Sb-124n, its Ta-178
+              (2.2 h) Ta-178m, its Ir-192m (241 y) Ir-192n and its Es-250 (2.1 h) Es-250m. The ICRP’s database of
+              dose coefficients has Publication 72’s names, with s or l (the short or the long half-life) after
+              one that stands for two states. The line under the nuclide says so wherever the names differ; the
+              Batch tab reads a list by the page’s names.</li>
+            <li><b>Dosimetry</b>: specific effective energies from the Cristy–Eckerman phantoms (newborn, 1, 5, 10 and
+              15 years, adult), the ICRP 30 bone and walled-organ absorbed fractions, and the ICRP 66 absorbed fractions
+              of the airways, interpolated in age between the phantoms with the weights DCAL gives them. Between the
+              12 energies of the photon tables (10 keV to 4 MeV) the energy a photon leaves per kilogram, its energy
+              times the specific absorbed fraction, is linear in energy, as Publication 72’s coefficients have it.
+              DCAL takes the specific absorbed fraction itself linearly, which puts organ doses from emitters of X-rays
+              between the tabulated energies up to 13 % off Publication 72’s (the extrathoracic airways after
+              <sup>119</sup>Sb is breathed in, 13 % above; the testes after <sup>145</sup>Pm is swallowed, 10 % below);
+              this way they are within 5 % of it. DCAL’s program of 1993 interpolated as DCAL does today: the
+              specific effective energies its manual prints for <sup>224</sup>Ra come out to their four figures
+              that way, so Publication 72’s numbers are not that program’s. And 1 MeV is taken as
+              1.6 × 10<sup>−13</sup> J, the rounded factor of Publication 30 that the ICRP’s coefficients carry:
+              with the exact 1.602 × 10<sup>−13</sup> that DCAL has, every dose would be 0.136 % higher and the
+              doses of adults 0.19 % above Publication 72’s, alike for alpha emitters and all others, short-lived
+              and long-lived, swallowed and breathed in. What is spread through the whole body, or through the rest
+              of it beside the organs a model names, is spread over the mass of the body’s tissues that the doses of
+              the ICRP’s database of dose coefficients show: 68.966 kg in the adult and 55.867, 32.680, 19.494 and
+              9.616 kg at 15, 10, 5 and 1 years. After <sup>3</sup>H, <sup>14</sup>C, <sup>36</sup>Cl,
+              <sup>135</sup>Cs and <sup>211</sup>At, which go to the whole body, every tissue’s dose in the database
+              is that of these masses within 0.01 %, at each age. DCAL’s phantom files have 68.831, 55.825, 32.620,
+              19.458 and 9.543 kg, the body without the contents of the gall bladder, the urinary bladder and the
+              alimentary tract, which gives doses 0.2 % higher (0.8 % at 1 year, 0.1 % at 15). The adult’s mass here
+              is DCAL’s with the 135 g of the lower large intestine’s contents left in; for the children’s
+              42, 60, 36 and 72 g more than DCAL’s no such account was found. The rest of the body is that mass
+              without the organs the model names, without the heart’s contents and, where the model names bone,
+              without the mineral bone (5 kg in the adult). Tellurium is the one element whose other tissues take
+              in the mineral bone although its model names the bone surfaces: that way the muscle and the brain
+              after <sup>125m</sup>Te, <sup>127m</sup>Te and <sup>129m</sup>Te are within 0.1 % of the database’s
+              at every time, the other way up to 6 % above them; for 47 nuclides of 35 other elements it is the
+              reverse. A wall of the alimentary tract gets from the electrons in its contents half the dose in the
+              contents, from their alpha particles a hundredth of that (Publication 30), so the contents’ mass
+              decides it. The database has the 5-year-old’s contents of the lower large intestine at 36.5 g, where
+              DCAL’s file and the description of the phantom (Cristy and Eckerman 1987, Table B-3) have 36.6 g:
+              with 36.6 g the wall would get 0.997 of the database’s dose at 5 years after
+              the nuclides that pass through the gut, while at every other age it is within 0.1 %. In the airways
+              the absorbed fractions of alpha particles and electrons are those of the
+              algebraic functions that Annex H of Publication 66 gives beside its tables (Table H.7, with the
+              parameters of Tables H.8 and H.9), as the ICRP’s coefficients have them. The functions were made at
+              NRPB, whose program calculated Publication 72, and follow the annex’s tables within a percent or two;
+              but they pass smoothly through the energies at which a target comes within an alpha particle’s range,
+              where straight lines between the tables’ points, DCAL’s way, are far off. Electrons from a source in
+              the wall of the bronchi or the bronchioles get the fraction from the alveolar region added, the
+              annex’s stand-in for what they do to the other airways (its paragraph H21). A beta emitter’s spectrum
+              is taken in groups, one for each interval of the tabulated spectrum with its electrons at the middle
+              energy, which where everything is absorbed comes to 0.3–0.6 % more than the mean energy. The
+              ICRP’s database of dose coefficients stores the parts of the airways one by one. For adults, after
+              nine beta emitters from <sup>63</sup>Ni to <sup>90</sup>Y breathed in as Type M the basal cells of
+              ET<sub>1</sub> and ET<sub>2</sub>, the bronchioles and the alveolar region are within 0.02 % of it
+              and the bronchi within 0.1 %; after eight alpha emitters from <sup>147</sup>Sm (2.2 MeV) to
+              <sup>242</sup>Cm (6.1 MeV) every part is within 0.02 %. By
+              straight lines through the tables ET<sub>1</sub> would get a fifth less than the database’s dose
+              after <sup>63</sup>Ni, 40 % more after <sup>244</sup>Cm and a third of it after <sup>239</sup>Pu
+              Type S, and the cells of the bronchi about twice as much after <sup>147</sup>Sm. The secretory cells
+              of the bronchi are the part furthest off, up to 0.16 % above the database’s after energetic beta
+              emitters (<sup>90</sup>Sr Type S): the electrons from the alveolar region reach them by a function
+              whose parameters, printed to five to seven figures, are differences of large numbers.</li>
+            <li><b>Spontaneous fission</b>, as SEECAL 8.4 (DCAL’s program for the specific effective energies) counts
+              it: per fission two fragments of 0.0698 Z<sup>2</sup>/A<sup>1/3</sup> − 10.988 MeV each, absorbed as alpha
+              particles are and weighted 20; ν̄ neutrons of 0.75 + 0.65 √(1 + ν̄) MeV, weighted 10 and spread through
+              the body as photons of 0.03, 0.05 and 1 MeV; prompt and delayed gamma rays; and the beta particles of the
+              fragments. In the airways the fragments take the absorbed fractions of 2.5 MeV alpha particles:
+              Publication 72’s lung and extrathoracic doses for <sup>252</sup>Cf, <sup>254</sup>Cf, <sup>248</sup>Cm
+              and <sup>250</sup>Cm are those of that energy, within their two figures, and of no other. SEECAL 8.4 itself
+              counts the fission gamma rays five to seven times over from the first bone region in its list of sources
+              on, which puts its doses to organs holding little californium up to a third above Publication 72’s; this
+              page follows Publication 72. Without fission the kidneys and brain would get 0.08–0.6 of Publication 72’s
+              dose after <sup>250</sup>Cf, and the effective dose of <sup>244</sup>Pu would be 3–6 % below it. DCAL’s
+              batch files leave <sup>248</sup>Cm, <sup>250</sup>Cm, <sup>252</sup>Cf and <sup>254</sup>Cf out, as
+              Federal Guidance Report 13 does; they are here, as in Publication 72, with the forms of the other
+              isotopes of their elements.</li>
+            <li><b>Effective dose</b>: the tissue weighting factors of Publication 60, with the gonads the higher of
+              the testes’ and the ovaries’ dose, the colon 0.568 of the upper and 0.432 of the lower large intestine’s
+              wall (Publication 67 prints 0.57 and 0.43), and the oesophagus the thymus dose. The lungs are 0.167
+              each of the basal and the secretory cells of the bronchi, 0.333 each of the bronchioles and the
+              alveolar region and 0.001 of the thoracic lymph nodes (Publication 66’s thirds, to three figures);
+              the extrathoracic airways 0.001 of ET<sub>1</sub>, 0.998 of ET<sub>2</sub> and 0.001 of their lymph
+              nodes. The remainder, weighted 0.05, is the mean of the committed
+              doses of nine tissues by their masses at the age of the intake: adrenals, brain, extrathoracic airways,
+              small intestine, kidneys, muscle, pancreas, spleen and uterus. When the highest of them is above every
+              tissue with a weighting factor of its own, it takes half of the remainder’s weight and the mean of the
+              other eight the other half (the splitting rule). The details are those of the ICRP’s database of dose
+              coefficients, whose colon, lungs, airways, remainder and effective dose follow from its own tissue doses
+              in this way, to four figures or better, for 99.5 % or more of the intakes it holds (five nuclides it
+              stores to two figures apart):
+              <ul>
+                <li>the two doses of the splitting rule are compared rounded to two figures, so that a remainder
+                  tissue up to a tenth above the highest weighted one can leave the remainder unsplit. The database’s
+                  own notes say so: “In the calculations for Publication 72 the remainder formulation was based on a
+                  comparison of numerical values of equivalent doses rounded to two significant figures. This has the
+                  advantage that the reader, who has access only to two significant figures, would decide on the same
+                  formulation as the computer code used to generate the results”;</li>
+                <li>the thymus, which Publication 60 names among the remainder’s tissues and the database’s notes
+                  list with 20 g, has no weight in its numbers: the thymus dose already stands for the
+                  oesophagus’s;</li>
+                <li>the muscle is 40 % of the body (2.1 kg at 3 months, 3.9, 7.6, 12.8 and 21 kg at 1, 5, 10 and
+                  15 years, 28 kg in the adult), not the 0.76 to 22 kg of the children’s phantoms, so that the other
+                  tissues have less of a child’s remainder; the airways are 1.4, 2.1, 4.1, 6.8, 11 and 15 g;</li>
+                <li>the masses are those of the age at the intake, however long the dose takes to build up.</li>
+              </ul></li>
+          </ul>
+
+          <h3 id="help-103">The ICRP 103 system as calculated here</h3>
+          <ul>
+            <li><b>Respiratory tract</b>: the revised Human Respiratory Tract Model of Publication 130 (particle
+              transport of its Fig. 2.4, dissolution and the bound state), with the deposition of Publication 158
+              Table A.1 for environmental exposure (1 µm AMAD by default), the absorption types and material-specific
+              parameters of each element, and the parent’s absorption parameters for progeny formed in the lungs.</li>
+            <li><b>Alimentary tract</b>: the Human Alimentary Tract Model of Publication 100 with the age-specific transit
+              rates of Publication 158 Table 2.10, absorption f<sub>A</sub> from the small intestine; food and drink
+              pass the oesophagus 90 % by its fast transit and 10 % by its slow one, saliva and material cleared from the
+              lungs by the slow one alone (section 2.3.2.3); material cleared
+              from the lungs is absorbed with f<sub>r</sub>·f<sub>A</sub>, and activity secreted from tissues with the
+              highest reference f<sub>A</sub>. The tract has its adult values, the absorbed fractions among them, from
+              20 years for every element, also for those whose systemic model has its own from 25. The ICRP’s
+              coefficients for lead show it: lead that the liver secretes into the small intestine is absorbed again,
+              by 0.3 at 15 years and by 0.2 in adults, and with that change spread to 25 years every dose after
+              <sup>202</sup>Pb, <sup>205</sup>Pb or <sup>210</sup>Pb taken in at 15 years comes out 0.2 % above the
+              annex’s. Calcium at 1 to 15 years is absorbed by 0.499, where Publication 158 and
+              the head of its annex state 0.5: the annex’s numbers are those of 0.499 (with 0.5 every dose after calcium
+              swallowed comes out 0.2 % above them at each of the four ages and none after an injection; zinc,
+              technetium and polonium, absorbed by a half too, show nothing of the kind). An injection puts the
+              activity into the systemic model’s blood at once.</li>
+            <li><b>Systemic models</b>: transcribed from each element’s section of Publication 158 and of the Part 2
+              and Part 3 drafts, with their age-specific transfer coefficients. Those tables print three figures; where
+              Publication 134 or 137 prints a rate with four, the four are used (iodide to the urinary bladder at
+              11.84 d<sup>−1</sup>, uranium at 15.43, barium to the adult’s colon at 20.16, and others, in seventeen elements), at every
+              age where the rate is the same or a plain multiple of the adult’s. The ICRP’s coefficients are those of the
+              four figures: with 11.8, every dose of every iodine isotope comes out 0.2 to 0.3 % above the annex’s.
+              Plutonium’s rates are the five figures of Publication 141 Table 18.6 in the same way (to trabecular bone
+              surface 0.12474 d<sup>−1</sup> where the Part 2 draft has 0.125, out of the slow soft tissue 0.0001266
+              where it has 0.000127): with the draft’s three figures every soft tissue after <sup>239</sup>Pu comes out
+              0.20 % below the ICRP’s for workers and red marrow 0.22 % above; with the five, <sup>238</sup>Pu to
+              <sup>242</sup>Pu agree with them to four figures in every organ. Where a
+              table’s rates before adulthood follow from the adult’s by a rule the publication states, and the ICRP’s
+              coefficients show that they were worked out so, they are worked out here too and not taken with their three
+              printed figures. Caesium’s rates out of tissues are the adult’s times 4, 3.5, 2.5, 2 and 1.3 at 3 months,
+              1, 5, 10 and 15 years, and its rate from plasma to the other tissue is what keeps the outflow from plasma
+              the same at every age (Publication 158 para 448): with the printed figures the effective dose of
+              <sup>137</sup>Cs comes out 0.3 % above the annex’s at 3 months and 0.2 % at 1 and at 15 years. Carbon’s
+              rates from its tissues and bone surfaces to blood are the adult’s times 4, 2.5, 2.5, 2 and 1.2 (para 254),
+              those of the tissues of organic carbon too, where the table prints 0.0248 and 0.0119 d<sup>−1</sup> for
+              0.02475 and 0.01188: with the printed figures every tissue after <sup>14</sup>C taken in as organic carbon
+              comes out 0.1 % below the annex’s at 1, 5 and 15 years. Methane’s own blood empties at 100 d<sup>−1</sup>,
+              the rate Publication 134 gives for its half-time of 10 minutes (para 139; at ln 2 per 10 minutes, 99.8,
+              every organ dose of <sup>11</sup>C inhaled as methane comes out 0.1 % above the annex’s). Radium’s
+              and barium’s rates from plasma to soft tissues and excretion are the adult’s times
+              (1 − <i>B</i>)/(1 − <i>A</i>), with <i>B</i> the share of the outflow from plasma that goes to bone at the
+              age (0.75, 0.45, 0.40, 0.56 and 0.74) and <i>A</i> the adult’s 0.25, the scheme of Publication 67: with
+              the printed figures the tissues after <sup>226</sup>Ra come out up to 0.3 % off at an age. Barium’s rates to
+              the bone surfaces at 5, 10 and 15 years are 6.225, 9.875 and 14.45 d<sup>−1</sup> to trabecular and 21.775,
+              29.325 and 37.35 d<sup>−1</sup> to cortical surfaces, the halves that its table rounds one way and radium’s
+              the other, and lead’s are half of them: with the printed figures every dose of <sup>133</sup>Ba comes out
+              about 0.2 % high at these ages. Yttrium’s rates out of blood before adulthood are all the adult’s times 2/3
+              at 3 months and 5/6 from 1 to 15 years (its table prints 1.11 and 1.38 d<sup>−1</sup> to the liver for 1.107
+              and 1.383: with them the liver and kidneys after <sup>91</sup>Y come out 0.25 % above the annex’s at 3 months
+              and as much below from 1 to 15 years). That is the same rule with <i>A</i> = 0.4 and <i>B</i> 1.5 times
+              <i>A</i> at 3 months and 1.25 times from 1 to 15 years, and so are zirconium’s and niobium’s rates worked
+              out (paras 367 and 374), with <i>A</i> 0.15 and 0.03 and the bone surfaces taking the adult’s rates
+              times 1.5 and 1.25: with the printed figures the kidneys after <sup>93</sup>Zr come out 0.26 % below the
+              annex’s at 1 year. Calcium’s rates from blood to its soft tissues and excretion, and from ST0 back to blood,
+              are worked out with the same <i>B</i> and <i>A</i> as radium’s and barium’s (the table prints 1.01 d<sup>−1</sup>
+              out of ST0 at 15 years for 1.005: with the printed figures every soft tissue after <sup>45</sup>Ca at 15 years
+              comes out 0.1 % below the annex’s), and so are phosphorus’s, whose bone takes calcium’s share times 0.8
+              (para 269; to the cortical surface at 15 years 17.07 d<sup>−1</sup> for the printed 17.1). Of lead’s rates, those
+              to the red cells and to ST0 are worked out (23.04 and 18.23 d<sup>−1</sup> at 10 years for the printed 23.0 and
+              18.2: with the printed figures the soft tissues after <sup>212</sup>Pb come out 0.08 % low at 10 years and 0.1 %
+              high at 15), and the others keep the printed figures, as the ICRP’s coefficients have them (with the kidneys’
+              worked out, those after <sup>212</sup>Pb come out 0.11 % low at 10 years and 0.14 % high at 15). Strontium’s
+              and radium’s other rates keep the printed figures, which their coefficients fit. Silver’s rates from blood
+              to its two soft-tissue pools are
+              12.84 d<sup>−1</sup>, 21.4 % of the 60 d<sup>−1</sup> that leaves its blood (with the liver’s half, the
+              kidneys’ and each bone surface’s 2 % and the slower blood pool’s 1.2 %, a hundred per cent), where
+              Publications 151 and 158 print 12.8: with 12.8 the soft tissues after <sup>111</sup>Ag come out 0.2 % below
+              the annex’s at every age and the liver 0.05 % above. The adult’s values apply from 20 years, from
+              25 years for the alkaline earths, lead and the actinides (Publication 158 para 13) and, as the ICRP’s own
+              coefficients show, for phosphorus, yttrium, zirconium, niobium, hafnium, tantalum, francium, aluminium and the
+              lanthanides (the actinides being actinium to fermium; phosphorus goes to bone as calcium does, times 0.8, para
+              269, and with its adult from 20 years the bone surface after <sup>33</sup>P taken in at 15 years comes out
+              0.13 % below the annex’s and the liver and kidneys as much above). In a chain every member has its adult
+              values from the adult age
+              of the element taken in: niobium formed from <sup>93</sup>Mo from 20 years (with niobium’s own 25, the bone
+              surface dose after an intake at 15 years or by an adult comes out 13–14 % below the annex’s), and from that
+              age the bone turnover at which progeny leave bone volume is the adult’s too (after ingested
+              <sup>214</sup>Bi, bismuth being adult from 20 years, the bone surface dose at 15 years and for adults comes
+              out 1 % low with turnover adult from 25, and skin and gonads 2–3 % high at 15 years). For gadolinium
+              the adult’s liver takes 15 % of what leaves the circulation, as the draft’s table of parameters and
+              Publication 141 give it; the draft’s table of transfer coefficients prints europium’s 25 % there. Mercury vapour absorbed
+              from the lungs enters blood by the way it got there: dissolved as vapour to Plasma 0, the rest as
+              Hg<sup>2+</sup> to Plasma 1 (Part 3 draft paras 367–368).</li>
+            <li><b>Dosimetry</b>: the specific absorbed fractions of Publications 133 and 155 for the twelve reference
+              individuals (newborn, 1, 5, 10 and 15 years, adult; male and female), with the radiations of Publication 107
+              (or of the decay data chosen),
+              interpolated in energy and in age as Publication 158 prescribes (PCHIP; a weighted linear interpolation
+              in the first year). In age each kind of radiation is interpolated by itself, photons, electrons, alpha
+              particles and neutrons: the spline of a sum is not the sum of the splines, and from bone and marrow to the
+              bone surface the photons’ absorbed fractions rise from the newborn to the 1-year-old where the electrons’
+              fall (with one spline for their sum, a 1-year-old’s bone surface dose comes out 5 % below the annex’s after
+              <sup>133</sup>Ba and 5 % above it after <sup>91</sup>Nb). A beta spectrum gives a target the integral of
+              energy × spectrum × absorbed fraction, taken as the cubic (PCHIP) through that product at the spectrum’s
+              tabulated energies; summed there by the trapezoidal rule, tritium comes out 0.15 % and <sup>92</sup>Y 0.3 %
+              above the annex’s, and the nose and throat after inhaled tritium particles, which only the top of the
+              spectrum reaches, 1 to 1.5 % below. The rest of the body, the tissues a model does not name, is one
+              source: the absorbed fractions of its tissues are averaged by mass at each tabulated energy, and that mean
+              is interpolated in energy. Interpolating each pair of tissues and averaging afterwards is not the same,
+              because the cubic is not linear in the values, and it shows for X-rays below 50 keV, where the fraction
+              a tissue absorbs from itself falls with energy while that from its neighbours rises: after
+              <sup>93</sup>Mo (16.5 to 18.6 keV) muscle then comes out 1.3 % below the annex’s at 1 year, 0.6 % at 5
+              years and not at all for adults, the prostate 1.1 % at 1 and at 15 years. All this with 1 MeV taken as 1.6 × 10<sup>−13</sup> J, the rounded factor the ICRP’s
+              coefficients carry (with the exact 1.602 × 10<sup>−13</sup> every dose would be 0.136 % higher than
+              theirs).</li>
+            <li><b>Effective dose</b>: the tissue weighting factors of Publication 103 applied to the average of the male
+              and female equivalent doses, the remainder the arithmetic mean of its thirteen tissues.</li>
+          </ul>
+          <h3 id="help-decay">Decay data</h3>
+          <p>A dose coefficient rests on decay data: each nuclide’s half-life, the daughters it decays to and the
+            radiations it emits per decay, the energies and yields of its alpha particles, beta spectra, gamma and X-rays,
+            conversion and Auger electrons. Each system has its own, and the ICRP’s coefficients are calculated with
+            them: Publication 38 (1983) in the ICRP 60 system, Publication 107 (2008) in the ICRP 103 system. (Of
+            Publication 38 the ICRP 60 system takes the radiations as the publication’s tables print them, which is
+            not quite what its data file holds: “Decay data” under the ICRP 60 system above.) The
+            <b>Decay data</b> setting, and the same choice on the Batch and Radon at home tabs, puts in their place decay
+            data made on this site from a release of ENSDF, the Evaluated Nuclear Structure Data File of the National
+            Nuclear Data Center (the release the Chart of Nuclides shows). The models of the body stay those of the
+            system.</p>
+          <p>Any other release can be added. <b>Open ENSDF…</b> reads a release zip as NNDC publishes it (or the parts of an
+            older one, or the ensdf.001 … ensdf.300 files out of one) from your computer, and the page makes its decay data
+            in your browser, in some ten seconds for a whole release on a desktop computer; nothing is uploaded. The release is then kept in this
+            browser, offered in the Decay data menus here and as a database on the Chart of Nuclides and Radionuclide Decay
+            Chains, until you choose <b>Forget</b>; a release opened on those pages is offered here too, and made the first
+            time it is chosen. The menus also list the releases of NNDC’s archive and say where to download each: NNDC’s
+            server does not let other sites read its files. Files can be dropped on the page as well.</p>
+          <p>Publication 107 was itself made from ENSDF: its authors ran the program EDISTR04 over the decay data sets of
+            2004 (JAERI 1347). The decay data here are made in the same way, by the same program whether on this site or
+            in your browser:</p>
+          <ul>
+            <li><b>From each decay data set</b>: the gamma rays, conversion electrons, alpha groups and beta and capture
+              branches, per decay as its normalisation record says. Where a data set gives no feeding of its levels, each
+              level’s feeding comes from the balance of its gamma rays.</li>
+            <li><b>Computed</b>: beta spectra and mean energies from Fermi theory with screening and the finite size of the
+              nucleus, as EDISTR04 computed them; the shares of positrons and capture from their rate functions where a
+              branch gives only its total; conversion coefficients by shell, the evaluators’ own where they give them and
+              otherwise the theory EDISTR04 used; X-rays and Auger electrons by following each vacancy through the atomic
+              relaxation data of EPICS2017; spontaneous fission from the formulas and parameters of Publication 107.</li>
+            <li><b>Checked</b>: run on the decay data sets Publication 107 was made from, the same program reproduces it.
+              Of 2676 dose coefficients (every ICRP 103 nuclide by each route, at six ages), 2582 agree within 0.1 % and
+              2658 within 1 % at every age.</li>
+            <li><b>Names</b>: a nuclide keeps the name its system gives it. ENSDF orders some states otherwise (its 2026
+              release calls the 2.36 h state of tantalum-178 the ground state, which Publication 107 calls Ta-178m), so the
+              states of each nuclide are paired by half-life, and the Decay chain tab gives ENSDF’s name beside where it
+              differs. ENSDF has nuclides the ICRP’s data lack; the ICRP 103 list grows by them.</li>
+            <li><b>The difference it makes</b>: with ENSDF 2026, nine in ten of the ICRP 103 coefficients stay within 5 % of
+              those with Publication 107 at every age. The large differences are evaluations made since 2004, such as the
+              alpha branch of Pu-232, the gamma-ray intensities of Yb-175 and Ta-177 and the capture of Lu-165 to high-lying
+              levels. Where a data set is incomplete or contradicts itself, the page follows rules of its own (an NR
+              that the data set’s own balance contradicts, levels fed but given no gamma ray, a mode given only as an
+              upper limit), and says so on the Decay chain tab.</li>
+            <li><b>Not followed</b>: double beta decay, whose half-lives are of 10<sup>18</sup> years and more; fission
+              neutrons count only for the 28 nuclides for which Publication 107 gives neutron absorbed fractions; an isomer
+              of less than a minute that decays by IT is part of the decay that makes it.</li>
+          </ul>
+
+          <h3 id="help-progeny">Progeny</h3>
+          <p>A radionuclide’s dose coefficient includes the dose from its radioactive progeny formed in the body after
+            the intake. How the progeny move is where the two systems, and this page, need most care.</p>
+          <p>In the <b>ICRP 60 system</b> the progeny follow what DCAL’s batch files for Publication 72 give them:
+            the parent’s model (shared kinetics) for most chains, element-specific models for the chains of lead,
+            radium, thorium and uranium, iodine from tellurium and noble gases (independent kinetics), as Publications
+            67, 69 and 71 describe. In a chain with independent kinetics the tissues that any member’s model carries it
+            into are the chain’s, and part of each member’s activity in the rest of the body is counted in them by their
+            share of the mass, as DCAL does it (ORNL/TM-2001/190, section 9.3.1): a tissue the parent’s model names
+            takes its share of the member’s own rest of the body where the member’s model leaves it out; a tissue the
+            parent’s model leaves out takes its share of the parent’s rest of the body, where the member was formed,
+            from the first member whose model carries it there and every member after it (from those before, of their
+            own). With shared kinetics a noble gas formed in the body escapes before it decays, as Publication 30 has it
+            (but <sup>220</sup>Rn and shorter-lived ones, which decay where they are born, 30 % of <sup>222</sup>Rn
+            formed in bone and a fifth of <sup>83m</sup>Kr), unless a radioactive member that is no noble gas follows it
+            in the chain: <sup>125</sup>Xe, followed by <sup>125</sup>I, stays with the caesium, in the lungs too, as
+            Publication 72’s coefficients for <sup>125</sup>Cs show by every route (with the xenon escaping they come out
+            3–15 % lower, the thyroid’s about a third). A noble gas with no model of its own in a chain with
+            element-specific models escapes in the same way: <sup>131m</sup>Xe after <sup>131</sup>Te (on tellurium’s
+            model it would give the bone surfaces up to 1.10 times the database’s dose after an ingestion; escaping,
+            every tissue is within 0.2 %). After an inhalation of Type M or S material, a member with no
+            f<sub>1</sub> of its own for that Type is absorbed from the gut no more than the parent, as Publication 71
+            has it (paragraph 13: inhaled material of Types M and S is absorbed with 0.1 and 0.01, 0.2 and 0.02 at
+            3 months, unless the element’s values are lower) and Publication 72’s coefficients show; DCAL itself takes
+            the member’s own f<sub>1</sub>. With thallium’s own 1, after <sup>211</sup>Pb breathed in as Type M the
+            small intestine’s wall would get 0.85 of the database’s dose; with the parent’s 0.1 every tissue is within
+            0.2 % of it. Type F material is absorbed as its element is, and so are its members. A chain ends where a
+            member, and what comes through it, emits less than a thousandth of the chain’s energy in 50 years.</p>
+          <p>Nine things about these chains follow the ICRP’s database of dose coefficients where DCAL’s files or its
+            way of counting differ:</p>
+          <ul>
+            <li>A tissue’s share of a member’s rest of the body is the tissue’s mass over the rest’s at the age, each
+              mass running straight in age between the reference ages. DCAL takes the share itself straight in age.
+              It matters for a tissue that grows faster than the body: by DCAL’s way the testes would get 0.89 of the
+              database’s dose in the five years after <sup>238</sup>U is swallowed at 10 years of age and 1.12 times it
+              in the year after an intake at 3 months; this way they are within 0.15 %.</li>
+            <li>The radon that radium forms in the gut after an intake of radium is absorbed from the small intestine
+              completely, whatever the type of the material breathed in; DCAL’s file has it carried on with the
+              contents. Without that the kidneys would get 1.2 times the database’s dose on the first day after
+              <sup>226</sup>Ra is swallowed by an adult and 1.8 times at 3 months (from the lead and bismuth formed in
+              the gut), the colon 1.04 times in the long run, and every soft tissue 0.89 of it after
+              <sup>224</sup>Ra, whose <sup>220</sup>Rn then never reaches blood. The radon of thorium’s chains is not
+              absorbed (<sup>227</sup>Th).</li>
+            <li>What radon decays to stays where it is formed: <sup>218</sup>Po, which lives 3 minutes, takes no part
+              in polonium’s model, by which a quarter of what is formed in blood would go to the liver, kidneys,
+              marrow and spleen (the spleen would get 1.07 times the database’s dose in the first year after
+              <sup>226</sup>Ra at 15 years). Polonium formed otherwise does move, <sup>210</sup>Po after
+              <sup>210</sup>Pb.</li>
+            <li>In a chain with radon the tissues that radon’s model lists are the chain’s too, the testes and the
+              ovaries among them though no member is carried into them. In the database the testes get twice the
+              muscle’s dose between 10 and 15 years of age after <sup>226</sup>Ra, when they grow eightfold, which is
+              the mark of a share by mass; lead’s chains, without radon, have the gonads in the rest of the body.</li>
+            <li><sup>226</sup>Th, and the uranium isotopes that decay to neptunium and plutonium (<sup>237</sup>U,
+              <sup>239</sup>U, <sup>240</sup>U), have the parent’s kinetics for every member, as lead’s isotopes
+              below <sup>210</sup>Pb have; DCAL gives their progeny element-specific models. With those the spleen
+              would get 77 times the database’s dose after <sup>226</sup>Th is swallowed and the bone surfaces 12
+              times it after <sup>240</sup>U is breathed in as Type M; with the parent’s kinetics every tissue is
+              within 0.3 % for the adult (<sup>240</sup>U within 3 % in childhood). For <sup>226</sup>Th this is read
+              off the database’s doses alone: <sup>230</sup>U, whose
+              chain is the same from <sup>226</sup>Th on, has the progeny’s own models there.</li>
+            <li>In the energy that decides where a chain ends, the alpha energy counts 20 times for a chain with
+              element-specific models, as in DCAL; a chain with the parent’s kinetics also keeps a member that has a
+              thousandth of the energy without that weighting, the beta and gamma emitters at the end of an alpha
+              chain, and one that makes a thousandth of the chain’s transformations, whatever its energy:
+              <sup>119m</sup>Sn after <sup>119m</sup>In, which indium’s model keeps in the red marrow (the red marrow
+              would get 0.98 of the database’s dose at 3 months without it). Without <sup>209</sup>Tl and <sup>209</sup>Pb the muscle would get 0.90 and the uterus 0.86 of the
+              database’s dose after <sup>225</sup>Ac; with <sup>207</sup>Tl after <sup>223</sup>Ra, which has
+              element-specific models, the colon would get 1.08 times it. The energy is that of the first 50 years
+              after the intake, where DCAL counts 100: after <sup>235</sup>U the database has no <sup>231</sup>Pa,
+              which brings 0.0012 of the chain’s energy over 100 years and 0.0006 over 50. With it the adult’s bone
+              surfaces would get 1.08 times the database’s dose after Type S material is breathed in, as the
+              <sup>231</sup>Pa formed in the lungs reaches the skeleton over the decades, and the red marrow 1.03
+              times. Nor does it have <sup>229</sup>Th and its chain after <sup>233</sup>Np. A higher cut over 100 years
+              would leave out members the database has, <sup>117m</sup>Sn after <sup>117</sup>In and
+              <sup>208</sup>Tl after <sup>232</sup>U.</li>
+            <li>Radon formed in the airways moves as the parent does there, absorbed into the blood and carried up
+              with it, and leaves the body at 100 d<sup>−1</sup> besides. The database’s notes say that it behaved as
+              the parent in Publication 68 and is removed at 100 d<sup>−1</sup> for Publication 72; its doses show
+              both. DCAL has the 100 d<sup>−1</sup> alone, by which the lungs would get 1.04–1.06 times the
+              database’s dose after <sup>224</sup>Ra breathed in as Type F, whose <sup>220</sup>Rn lives 56 s, and the
+              extrathoracic airways 1.01 times by every type; with both they are within 1 %.</li>
+            <li>After <sup>131</sup>Sb the tellurium moves as the antimony does, on antimony’s model, and the iodine on
+              its own, as Publication 30 has iodine formed from tellurium; the tellurium is absorbed from the gut by
+              its own f<sub>1</sub>. DCAL’s files give the tellurium tellurium’s model, by which the bone surfaces
+              would get 0.84–0.90 of the database’s dose after <sup>131</sup>Sb swallowed or breathed in as Type F and
+              the kidneys up to 1.09 times it. This way every tissue is within 1 % after an inhalation, and after an
+              ingestion within 0.4 % but the bone surfaces, at 0.97–0.99 of the database’s dose (not explained; the
+              gap comes between the first week and the first month).</li>
+            <li>The fifth of <sup>83m</sup>Kr that the body keeps moves as its parent does, as a noble gas the body keeps
+              wholly does; Publication 30 and DCAL’s manual say that it decays at the site of production. It shows
+              after <sup>83</sup>Br (2.4 hours), whose krypton forms partly in the stomach’s contents and passes on
+              with them: kept there, it would give the stomach wall 1.02 times the database’s dose and every other
+              tissue 0.995 of it. Moving, every tissue is within 0.2 %, and after <sup>83</sup>Se, whose chain runs
+              through <sup>83</sup>Br, the lower large intestine within 0.2 % where it would get 0.98 of the
+              database’s dose.</li>
+          </ul>
+          <p>With these, nine tissues are within 0.6 % of the database at every time after <sup>226</sup>Ra is
+            swallowed at any of the six ages. Not explained: where progeny in the rest of the body give most of the
+            dose (<sup>223</sup>Ra, <sup>224</sup>Ra, <sup>225</sup>Ra, and <sup>228</sup>Ra and <sup>232</sup>U by way
+            of <sup>228</sup>Th) the gonads get 2–5 % and the spleen up to 5 % more than in the database (after
+            <sup>229</sup>Th the gonads up to 9 %). These are the regions that get their dose from the rest of the
+            body of members whose models do not name them. Publication 71 (Annexe C, paragraph C8) gives two ways of handling that: to share each
+            member’s transformations in its “Other” among the regions of the chain by mass after the calculation, as
+            this page does after DCAL, or to give the regions compartments of their own, fed from blood by mass, and
+            says that the two differ by up to 5 %. The database’s doses are near the first and far from the second,
+            and fit none of the variants of the first that were tried.</p>
+          <p>Five differences from the database are left on purpose, and the first two are in Publication 72’s
+            coefficients as well. For an intake before
+            adulthood the database’s calculation, which advances in steps, ends early when a short-lived radionuclide
+            leaves a long-lived alpha emitter behind: after <sup>238</sup>Np swallowed at 10 years of age its
+            bone-surface dose stops growing 100 days after the intake, at 1 year of age after 80 days, although the
+            <sup>238</sup>Pu formed stays in the skeleton, while for an intake at 15 years or by an adult it runs the
+            whole time and agrees with this page within 0.1 %. This page follows the progeny to the age of 70 at every
+            age of intake. For such radionuclides (<sup>238</sup>Np, <sup>240</sup>Np, <sup>243</sup>Pu,
+            <sup>245</sup>Am, <sup>246m</sup>Am and others like them, some twenty in all) its doses to the bone
+            surfaces, liver and red marrow after an intake in childhood are therefore up to 12 times those of the
+            database, the effective dose up to 6 % higher.</p>
+          <p>The second is decay data: four half-lives, a branch and one nuclide’s radiations. In chains with element-specific models the
+            database behaves as if
+            <sup>212</sup>Po lived 305 s, <sup>214</sup>Po about 16.4 s and <sup>218</sup>Rn 35 s, where Publication 38
+            gives 0.305 µs, 164.3 µs and 35 ms, and after <sup>223</sup>Ra as if <sup>215</sup>Po lived 178 s, where
+            it gives 1.78 ms: polonium formed in the gut or in the lungs from <sup>212</sup>Pb or <sup>214</sup>Pb
+            taken in is partly absorbed before it decays, and the polonium absorbed decays in the blood, which gives
+            every tissue the same extra dose. Read off the database’s doses, <sup>212</sup>Po’s 305 s comes out within
+            0.05 % from the lungs and from the gut alike, at every age. The same isotopes after <sup>212</sup>Bi and
+            <sup>214</sup>Bi, whose chains have the parent’s kinetics, have their true half-lives there, and
+            <sup>215</sup>Po has its own after <sup>227</sup>Th, whose chain has element-specific models too. Since
+            the values look like errors in the data of that calculation, this page keeps Publication 38’s. After
+            <sup>214</sup>Pb swallowed at 3 months its effective dose is therefore 21 % below the database’s and the
+            soft tissues get 0.4 of the dose, after <sup>212</sup>Pb 7 % and 0.8; at later ages the soft tissues get
+            3–6 % and 1.5–3 % less. After <sup>212</sup>Pb breathed in as Type F the lungs get 9–22 % more, and as
+            Type M at 3 months the effective dose is 21 % higher, the remainder’s split turning on the difference.
+            With the database’s two half-lives nearly every dose after <sup>212</sup>Pb and <sup>214</sup>Pb is within
+            0.4 % of it at every age. <sup>215</sup>Po formed in the small intestine at 3 months, when polonium’s
+            f<sub>1</sub> is 1, is mostly absorbed if it lives 178 s, and in the airways it is absorbed or carried up
+            before it decays: after <sup>223</sup>Ra swallowed at 3 months the kidneys get 0.89 of the database’s
+            dose on this page (0.69 on the first day) and the liver and soft tissues 0.95–0.99, after Type F material
+            breathed in the lungs get 7–11 % more and by every type the extrathoracic airways 1–2 % more; with
+            178 s every tissue after <sup>223</sup>Ra is within 2 % but the gonads and spleen.
+            <sup>218</sup>Rn is in the chain of <sup>230</sup>U. With 35 s a quarter of the <sup>218</sup>Rn formed in
+            the small intestine is absorbed there, as radon from radium is, and a twentieth of what forms in the
+            tissues leaves them for the blood before it decays (at the 100 d<sup>−1</sup> of the model for radon as
+            uranium’s decay product); what decays in the blood gives, with its <sup>214</sup>Po, every tissue the
+            same dose. After <sup>230</sup>U swallowed the soft tissues therefore get 0.71–0.77 of the database’s dose
+            on this page (a quarter to a third of it on the first day) and the kidneys and bone surfaces 2 % more;
+            after Type S material breathed in the soft tissues get 0.35–0.45 of it (0.70 at 3 months) and the lungs
+            3 % more; e is 1–3 % off. With the database’s half-lives e after <sup>230</sup>U is within 0.5 % of it at
+            every age and route, every tissue within 2 % but the gonads and spleen, within 4 %. The branch:
+            <sup>189</sup>Ir decays to <sup>189m</sup>Os in 8.3 % of its transformations (7.4 % in Publication 107),
+            and the database leaves <sup>189m</sup>Os out after <sup>189</sup>Ir and after <sup>189</sup>Pt, whose
+            chain runs through it, while it follows it after <sup>189</sup>Re. On this page, which follows it, the
+            walls of the large intestine get 3–4.5 % more than in the database after <sup>189</sup>Ir, from the
+            isomer’s conversion electrons, the liver and kidneys up to 4 % more and e is 1–4 % higher; without it
+            every dose after <sup>189</sup>Ir and <sup>189</sup>Pt is within 0.1 %. The radiations: the database’s
+            doses after <sup>258</sup>Md are those of an alpha energy 1.6 % above Publication 38’s, 7.35 MeV, the
+            decay energy that the alpha shares with the recoiling nucleus, taken as the alpha’s and its recoil
+            added again (everywhere but in the airways, whose doses are those of Publication 38’s alpha), and of no
+            75 keV gamma ray, which Publication 38 has in 0.74 % of its transformations. On this page the tissues
+            that get their dose from the alpha alone get 1–2 % less than in the database (the brain 0.99, the walls
+            of the alimentary tract 0.98), and those that get the gamma ray’s photons from the alimentary tract and
+            the bladder as well up to 4 % more (the uterus 1.02–1.04 from the age of 1 year); with both, every
+            tissue after <sup>258</sup>Md is within 0.3 % at every age but the walls of the alimentary tract
+            (0.5 %).</p>
+          <p>The third is one table of the 5-year-old’s phantom. Read off the database’s doses at 5 years of age, the
+            specific absorbed fractions for the small intestine’s wall from photons in the thyroid, and in the
+            extrathoracic airways and their lymph nodes, for which the table has the thyroid’s values, are a hundredth
+            of DCAL’s from 50 keV to 4 MeV and a tenth at 30 keV. Those are the values that Oak Ridge corrected as
+            “bad numbers” on 25 March 1994, as DCAL’s file for that phantom notes. The corrected ones lie between
+            those of the 1- and the 10-year-old’s phantoms, the old ones far below both, and the other way round, for
+            the thyroid from the small intestine, the database has the corrected values. This page keeps the corrected
+            table. At 5 years of age the small
+            intestine’s wall therefore gets 6–8 % more than in the database after <sup>124</sup>I, <sup>126</sup>I
+            and <sup>131</sup>I are swallowed and 7–11 % more after they are breathed in, and up to 2.5 % more after
+            other short-lived radionuclides are breathed in (<sup>18</sup>F, <sup>74</sup>Br, <sup>135m</sup>Cs,
+            <sup>194</sup>Tl and others). With the old values the wall at 5 years would agree with the database as
+            well as at the other ages, after iodine within 0.05 %; no other tissue would move by more than 0.07 %,
+            and the effective dose not at all.</p>
+          <p>The fourth is where two isotopes of scandium lie in bone. Publication 30 has the scandium in the skeleton
+            spread through cortical bone, trabecular bone and red marrow by their masses, and the database’s notes
+            say that every isotope of scandium is retained in bone volume; its doses after <sup>46</sup>Sc,
+            <sup>49</sup>Sc and the others are so, but those after <sup>47</sup>Sc and <sup>48</sup>Sc are those of
+            scandium on the bone surfaces, half on the cortical and half on the trabecular, the red marrow’s share
+            as it is. With that the bone surface and red marrow after <sup>47</sup>Sc would come within 0.1 % of the
+            database at every age; in the bone volume, as here, they get 0.83–0.98 and 0.91–0.99 of its dose
+            (after <sup>48</sup>Sc, whose photons give most of those doses, 0.4 % less). The short-lived isotopes
+            of the other elements that Publication 30 puts in bone volume, <sup>81</sup>Rb and <sup>24</sup>Na,
+            are in the volume in the database too.</p>
+          <p>The fifth is how long phosphorus stays in bone. The database’s notes give phosphorus in mineral bone a
+            half-time of 500 days, as Publication 30 does; DCAL’s files keep it there for good, and so does this
+            page. The database’s doses fit neither: their red marrow and bone surfaces are those of phosphorus
+            leaving bone and the body with a half-time of about 1,400 days, after <sup>33</sup>P (25 days) and
+            <sup>32</sup>P (14 days) alike, a value no publication gives. Here those doses are 1.4–1.7 % above the
+            database’s after <sup>33</sup>P and 0.7–1.1 % after <sup>32</sup>P, at every age and by every route
+            (e up to 0.7 %, the muscle and liver within 0.05 %); with 500 days they would be 2.5–3 % and 1.6 %
+            below it.</p>
+          <p>In the <b>ICRP 103 system</b> Publication 158 (section 2.5) gives the general rules: in the respiratory tract
+            every member keeps the parent’s absorption parameters, but noble gases escape at 100 d<sup>−1</sup>; progeny
+            formed in the alimentary tract are absorbed with their own reference f<sub>A</sub> (after an inhalation of
+            particles, times the parent’s f<sub>r</sub>; after a gas or vapour, their own f<sub>A</sub> alone, as the
+            ICRP’s coefficients for ruthenium tetroxide have it), which for an element with a higher value in food is
+            that of its other soluble forms, as the ICRP’s coefficients have it: antimony formed from
+            <sup>124n</sup>Sb is absorbed with 0.05 and not with the 0.1 of antimony in food (with 0.1 the doses to
+            the brain and the thyroid after ingestion come out 1.5 to 1.75 times the annex’s); isotopes of the parent’s element share its model.
+            The ground state formed from an isomer that was taken in is the exception: where the parent’s section gives its
+            element a model as a progeny, it has that model, and the parent’s soft-tissue pools are no more its own than
+            any progeny’s. <sup>235</sup>U formed from <sup>235m</sup>U has the skin, spleen, marrow and gonads of uranium
+            as a progeny (on the parent’s kinetics the female’s skin dose comes out 6 % below the ICRP’s for workers), and
+            with <sup>242</sup>Am formed from <sup>242m</sup>Am kept in the parent’s pools, skin and the tissues of the rest of
+            the body come out 3 % above the ICRP’s for workers. Nor are they its own when it is formed from the parent
+            through other members: <sup>224</sup>Ra formed from the thorium formed from the actinium formed in
+            <sup>228</sup>Ra’s slow soft-tissue pool goes to blood at 6.98 d<sup>−1</sup>, as radium formed in another
+            element’s soft tissue does (Publication 137 para 716). Kept in radium’s own slow pool for years, the tissues of
+            the rest of the body after <sup>228</sup>Ra come out 0.4 % above the ICRP’s coefficients for adults and 0.3 %
+            for 5-year-olds. How a progeny of another element
+            moves once it is formed in the body is set by the parent element’s section of the OIR series (Publications 134,
+            137, 141 and 151, “Treatment of radioactive progeny”), the same for every chain that element heads, and this page
+            carries those sections’ models:</p>
+          <ul>
+            <li><b>chains of lead, bismuth and polonium</b> (Publication 137 section 9.2.3.3): lead and bismuth with red
+              marrow, spleen, skin, testes and ovaries added to their models, polonium entering blood at Plasma 2, and models
+              of their own for thallium, gold and mercury. Thallium formed in lead’s red cells stays in red cells: only
+              thallium formed in a part of the blood that the thallium model does not have goes to plasma (para 481). The
+              annex’s coefficients for <sup>194</sup>Pb to <sup>200</sup>Pb need it (with that thallium sent to plasma
+              they come out up to 7.5 % lower). Mercury follows mercury’s own model, the Part 3 draft’s for divalent
+              mercury, without its brain compartments and with red marrow, skin, testes and ovaries taking the shares that
+              para 479 gives them; gold formed in mercury’s kidneys or liver is in its own. The annex’s
+              <sup>195m</sup>Pb and <sup>197m</sup>Pb show it: with para 479’s model throughout, the kidney doses after
+              inhaling them as Type F come out 7 to 14 % higher, and liver and spleen up to 9 %. The spleen and the two
+              bone surfaces take a tenth of para 479’s shares, 0.06 % and 0.1 % each of what leaves plasma: no
+              publication says so, but the annex shows it at every age, by inhalation and by injection (with none the
+              spleen dose after <sup>197m</sup>Pb comes out 0.2 to 0.9 % low and the bone surface up to 0.2 %, with para
+              479’s 0.6 % the spleen 4 to 9 % high). The rates at which lead as a progeny goes from plasma to its five
+              added tissues are held with two figures at each age before adulthood, the adult’s rate times the factor
+              of lead’s other soft tissue and rounded: to the skin 0.10, 0.12, 0.13 and 0.10 d<sup>−1</sup> at 3 months,
+              1, 5 and 15 years, to the ovaries a hundredth of that, to the testes 0.0025, 0.0031, 0.0032, 0.0029 and
+              0.0025, to red marrow 0.30, 0.37, 0.38, 0.35 and 0.30, to the spleen 0.015, 0.019, 0.019, 0.017 and
+              0.015. No publication gives them; the annex shows them tissue by tissue (unrounded, the ovaries of a
+              1-year-old come out 0.5 to 0.6 % high after <sup>224</sup>Ra and <sup>214</sup>Bi and the skin up to
+              0.5 %, the testes not: 0.124 rounds to 0.12, 0.0031 stays). Skin and ovaries at 10 years are the
+              exception, held unrounded at 0.1152 and 0.001152: with two figures there they come out 0.6 to 0.7 % high.
+              Lead, bismuth, polonium
+              or thallium formed in the soft-tissue pools of a member that is itself a progeny is in its own pools of that
+              name, as in radium’s chains: after ingested <sup>214</sup>Bi or <sup>214</sup>Pb, whose dose to soft tissue
+              comes from the <sup>210</sup>Pb they leave, the doses to the testes come out 6 to 13 % lower with the
+              <sup>210</sup>Bi formed in that lead’s pools sent to blood. Polonium has one soft-tissue compartment,
+              which the section on radon calls ST1 (para 652), and polonium formed in the intermediate pool (ST1) of a
+              bismuth that is itself a progeny is in it; formed in that bismuth’s fast or slow pool, or in the pools
+              of a bismuth that is the nuclide taken in, it moves to plasma with a half-time of 7 days, from where a
+              fifth goes to the urinary path. The annex shows which: with the polonium of the intermediate pool moved
+              to plasma too, the kidney dose after <sup>210</sup>Pb comes out 0.4 % high and the soft tissues 0.2 to
+              0.6 % low, and the testes after ingested <sup>214</sup>Bi and <sup>214</sup>Pb up to 1.6 % low;
+              with all three pools polonium’s own the change is 1.7 times too large, and <sup>210</sup>Bi taken in
+              is exact as it is. Lead formed in a soft tissue that its model
+              does not have leaves for plasma at 7.39 d<sup>−1</sup> at every age, the rate para 482 states, and not at
+              the rate of its fast soft-tissue pool at that age (5.3 d<sup>−1</sup> at 3 months and at 15 years): the
+              annex’s coefficients for thoron show it, where with the rate of each age the bone surface dose comes out
+              2 % low at 3 months and 2.5 % low at 15 years, and a 3-month-old’s kidney dose 2 % high;</li>
+            <li><b>radon and thoron</b> (section 12.3.3.3): lead, bismuth, polonium and thallium as in lead’s chains, with
+              the two fat and the two breast compartments of radon’s model added to theirs; formed in the air of the lungs
+              a progeny is exhaled, formed in radon’s venous blood it goes to its own plasma at 1000 d<sup>−1</sup>, and
+              formed in radon’s arterial blood it is in its own plasma at once. The section gives the 1000
+              d<sup>−1</sup> for both; the ICRP’s coefficients have the arterial blood as the progeny’s own. With the
+              transfer from both, a quarter of the <sup>218</sup>Po (3 minutes) formed there decays on its way to the
+              plasma compartment from which a fifth goes straight to the kidneys, and the kidney dose after radon gas
+              comes out 3 to 4 % below the annex’s at every age, and 2 % below the adult male’s that Samuels, Marsh and
+              Leggett (2023) give for Publication 137’s own radon model, whose doses to breast, red marrow, bone surface
+              and liver this page’s calculation of that model matches within 0.3 %. After <sup>219</sup>Rn, whose
+              <sup>215</sup>Po decays where it is formed, the bone surface dose comes out 1.3 % below theirs when the
+              <sup>211</sup>Pb is moved from there to lead’s plasma at 1000 d<sup>−1</sup>. Every other compartment of radon’s
+              model has its counterpart in theirs: formed in radon’s liver or kidneys they are in their own liver and kidneys,
+              and formed in the yellow marrow, which Publication 158 added to radon’s model, they leave it as they leave fat,
+              at the rate of their intermediate soft tissue. The annex’s coefficients show both: sent to blood at the rate of
+              the fast soft-tissue pool instead, the liver dose after radon gas comes out 13 % low for infants and 13 % high
+              for adults, the kidneys’ up to 38 % high and red marrow’s up to 22 % low. The progeny’s uptake to breast is
+              the section’s for adults and follows the breast’s share of the blood flow at other ages, as radon’s model
+              has it (with the adult’s uptake at every age, an infant’s breast dose after thoron comes out 12 % high).
+              What radon’s progeny form in the stomach moves on with its contents at radon’s own rate, slower in the
+              female from 15 years (at the tract’s usual rate her stomach dose after swallowed radon comes out 13 % low).
+              Bismuth as a progeny of radon goes from blood to its fast soft-tissue pool at 279 d<sup>−1</sup>, where
+              its own model and bismuth as a progeny of lead have 300: no publication says so, but the annex shows it
+              for radon as a gas, for radon swallowed and for thoron, at every age and in both sexes, with 276 to 282
+              the best value in each of the three. With 300 the kidney dose after radon gas comes out 1.3 % low and
+              muscle 0.5 % high, and after swallowed radon at 3 months 2 % low and 2 % high; <sup>214</sup>Pb,
+              <sup>212</sup>Pb and <sup>214</sup>Bi taken in themselves are right to 0.2 % with 300. Radon’s own
+              rates are held with more figures than the three that Publication 158 prints. Those that follow from
+              cardiac output, the volume of blood and the volume of air in the lungs are worked out from the reference
+              values (uptake from the air of the lungs, the return of venous blood to it, the flow from arterial blood
+              to each tissue with a round share of cardiac output and to the other tissue; all 132 round to the printed
+              figures), and the loss from the air of the lungs before adulthood from its half-times of 4.5, 5, 8, 11
+              and 17 s. With the printed three figures the doses come out up to 0.3 % off at an age, all tissues
+              alike, and 0.5 % below those that Samuels, Marsh and Leggett (2023) give for radon alone;</li>
+            <li><b>chains of radium, thorium and uranium</b> (sections 13.2.3.3, 14.2.3.3 and 15.3.3): the lead-chain models
+              with trabecular and cortical marrow; radium, thorium, uranium, actinium and neptunium with added spleen, skin,
+              marrow and gonads; protactinium with thorium’s model; francium and astatine decay where they are formed.
+              Thorium’s spleen and skin take 0.5 % and 2 % of what leaves the adult’s circulation (para 715), and at other
+              ages the same part of what its intermediate soft tissue takes (as fixed fractions at every age the spleen
+              and skin doses of <sup>228</sup>Ra come out up to 46 % above the annex’s in children). Actinium’s skin and spleen
+              take 0.13 and 0.043 d<sup>−1</sup> from blood, para 714’s shares of its soft-tissue deposition to two figures,
+              as the annex’s <sup>225</sup>Ra has them. Radium formed in thorium’s bone volume leaves as from non-exchangeable
+              bone (para 812) and stays in the compartment it was formed in, so that the actinium and thorium it decays to
+              are in their own bone volume and pass the marrow on their way out (joined to radium’s own bone instead, the
+              red marrow dose of <sup>232</sup>Th comes out 4.5 % lower). Plutonium formed after uranium
+              (<sup>239</sup>U, <sup>240</sup>U) follows the model Publication 137 para 921 gives it there, with 30 % of what
+              leaves blood going to a soft-tissue pool that returns it and 60 % of the rest to the liver, not plutonium’s own
+              (with that, the liver dose after <sup>240</sup>U comes out 7 % below the ICRP’s for workers);</li>
+            <li><b>the other actinides</b> (Publication 141 section 18.2.10): each element’s model with skin and spleen added,
+              which empty as its intermediate soft tissue does, plutonium without its fast blood compartment. Plutonium
+              that leaves the tissues then returns by the one blood compartment that feeds its fast soft-tissue pool
+              (para 567 takes out “the transfers from blood” to that pool): with the returning plutonium also going
+              straight to the pool, as in plutonium’s own model, the pool is fed twice, and the tissues without a
+              compartment of their own come out 1.0 to 1.7 % above the ICRP’s for workers after <sup>238</sup>Np and
+              <sup>236</sup>Np. The skin takes 6 % and the spleen 2 % of what the intermediate and slow soft tissue take,
+              and for americium, curium, californium and plutonium at the round rates the ICRP’s coefficients show
+              (0.13 and 0.043 d<sup>−1</sup> for americium and curium, 0.070 and 0.023 for californium, 0.0025 and a
+              third of it for plutonium): at the unrounded 0.128 and 0.0427 the skin dose after <sup>241</sup>Pu, which
+              is its <sup>241</sup>Am’s, comes out 1.3 % below the ICRP’s for workers, and at 0.0232 the spleen dose
+              after <sup>249</sup>Bk 0.7 % above. Americium
+              formed in plutonium’s slowest liver compartment, which no other actinide’s model has, stays in the liver, in
+              its own slow compartment, as the ICRP’s coefficients for <sup>241</sup>Pu have it (sent to blood, as from a
+              compartment the model lacks, the liver dose comes out 12 % lower);</li>
+            <li><b>caesium, barium, the lanthanides, tellurium, antimony, iodine, strontium, yttrium, zirconium, niobium,
+              molybdenum, ruthenium, iridium, iron, cobalt, zinc, calcium and sulphur</b>: their sections’ models, among
+              them those for scandium, manganese, gallium, rubidium, rhodium, osmium, platinum and rhenium as progeny, and
+              the model of <sup>137m</sup>Ba formed from <sup>137</sup>Cs (with Publication 158 para 450 for children).
+              Yttrium formed in strontium’s soft tissue goes to blood with the 3-day half-time of Publication 134 para 483;
+              yttrium formed from yttrium in its own soft tissue stays where it is (<sup>91</sup>Y from <sup>91m</sup>Y
+              in the slow pool it leaves at 0.0019 d<sup>−1</sup>: sent to blood as from strontium’s, the soft tissues
+              after <sup>91</sup>Sr come out 0.1–0.3 % below the annex’s and below the ICRP’s coefficients for
+              workers, and liver, kidneys and bone above). So for any progeny: a compartment of its own element’s model
+              is its own.
+              That barium has a pool in the extracellular fluid of each soft tissue of caesium’s model (Publication 137
+              para 317), adipose tissue among them with its 5 % of the blood flow, though the paragraph’s list leaves it
+              out (with adipose tissue counted in the other soft tissue, the doses to breast, salivary glands and gonads
+              after <sup>137</sup>Cs come out 1–2 % below the annex’s).
+              A lanthanide formed from another follows its own model; all of them share one structure, the soft-tissue
+              pools included (Publication 141 para 86). Barium formed on a lanthanide’s bone surfaces is on barium’s own,
+              and caesium formed on barium’s leaves them at caesium’s own rate, as in barium’s chains (with both sent to
+              blood at once, the bone surface dose of <sup>129</sup>La comes out 19 % below the ICRP’s for workers).
+              Lanthanum formed on barium’s bone surfaces is on its own bone surfaces, and only lanthanum formed in
+              barium’s bone volume leaves at the bone turnover rate (Publication 137 paras 354 and 356); cerium formed
+              from lanthanum follows the same model, its soft-tissue pools included. The annex’s coefficients need both:
+              without them <sup>140</sup>Ba comes out 2.8 % lower at 3 months, and the liver doses of <sup>141</sup>Ba
+              up to 5 % lower. Iodine formed from tellurium or antimony has one compartment for inorganic iodide in other
+              tissue where iodine’s own model has two (Publication 137 paras 175 and 135); with the two,
+              <sup>134</sup>Te comes out 4 % higher and <sup>132</sup>Te 2 % higher. Its organic iodine in other tissue
+              is in one compartment too, as para 135 has it: from blood at 15 d<sup>−1</sup>, back at 9.0 and to
+              the iodide of blood at 0.09 for the adult, and all three faster before adulthood by the factor that iodine’s
+              own model has for its organic rates (1.75 at 3 months). With iodine’s own two compartments the brain after
+              <sup>131</sup>Te swallowed comes out 0.7 % above the annex’s at 3 months and 1 year, and the liver after
+              <sup>133</sup>Te 0.4 % above; with para 135’s adult rates at every age, that brain comes out 1.5 % above. Gallium formed in zinc’s kidneys is in
+              gallium’s kidneys and leaves them for the bladder, with the half-time Publication 134 para 437 gives (with
+              that gallium sent to blood, <sup>72</sup>Zn comes out 2–3 % higher); before adulthood it takes half as much again
+              to the bone surfaces, as zinc’s own model and gallium’s in the Part 3 draft do (with the adult’s rates at
+              every age, the red marrow and bone surface doses of <sup>72</sup>Zn come out 5–10 % lower in children).
+              Rubidium formed from strontium follows
+              rubidium’s own model, with kidneys and liver, where the condensed model of Publication 134 para 484 has them in
+              other tissue (with that model the kidney doses of <sup>80</sup>Sr and <sup>82</sup>Sr come out at a quarter
+              to a half); strontium’s bone surfaces are rubidium’s, and rubidium formed in strontium’s soft tissue
+              leaves it at the rate of its own soft tissue at each age, 15.33 d<sup>−1</sup> at 3 months and 7.3 for
+              adults (at the condensed model’s 10.3 d<sup>−1</sup> the kidney dose after <sup>82</sup>Sr comes out
+              1.5 % low at 3 months, right at 10 years, where the two rates meet, and 2.1 % high for adults).
+              Rubidium’s rates before adulthood are those its section’s rules give (Part 3 draft paras 227–230), where
+              its table rounds them: to muscle 127.5 d<sup>−1</sup> at 3 months for the printed 128, to the other tissue
+              what keeps the outflow from plasma the adult’s 1087.2 d<sup>−1</sup>, out of the tissues the adult’s
+              rates times 2.1, 1.9, 1.6, 1.4 and 1.1 (of the strontium nuclides’ organ doses 84 come out more than
+              0.1 % off the annex’s with the printed figures, 31 with these). Scandium formed from calcium follows scandium’s own
+              model by age, the Part 3 draft’s (with the adult’s model of Publication 134 at every age, the doses to liver,
+              kidneys and spleen of <sup>47</sup>Ca come out 3–4 % lower at 3 months). Antimony formed in tellurium’s red
+              cells is in antimony’s red cells: Publication 137 para 177 calls only tellurium’s liver and other soft tissue
+              ambiguous (sent to plasma, the bladder dose of <sup>118</sup>Te comes out 10–19 % higher);</li>
+            <li><b>nickel, selenium and silver</b> (Publication 151 sections 15, 20 and 25): cobalt formed from nickel;
+              arsenic, bromine and krypton from selenium; rhodium, palladium, cadmium and indium from silver, with the
+              adult characteristic models of Publication 151 at every age (which reproduces the annex of Publication 158),
+              extended by the parent’s tissues as its Annex B describes. Arsenic formed from selenium has selenium’s
+              pancreas, spleen, testes and ovaries in its model, out of its second compartment of other tissue: they take
+              0.004, 0.004, 0.0008 and 0.00028 d<sup>−1</sup> from plasma and give it back at that compartment’s
+              0.08 d<sup>−1</sup>. No publication gives these rates; they are read off the annex, where they put every
+              dose to these tissues after <sup>70</sup>Se and <sup>72</sup>Se within 0.03 %, at every age and in both
+              sexes (with no uptake they come out 0.3 to 0.6 % low, the testes of a 10-year-old after <sup>70</sup>Se
+              swallowed 1.8 % low; with a share by mass of arsenic’s rest of the body, 4 to 7 % high). Cobalt formed in
+              nickel’s two kidney compartments
+              is in cobalt’s own, the urinary path and the other kidney tissue (sent to blood, the kidney dose of
+              <sup>56</sup>Ni comes out 3–4 % higher). Cadmium formed in silver’s liver, which has two compartments
+              where cadmium’s has one, leaves it for plasma at the section’s 0.5 d<sup>−1</sup>, and the indium that this
+              cadmium forms there leaves at 2.37 d<sup>−1</sup>: it is not in indium’s own two liver compartments,
+              though they have the names of silver’s (kept there, the liver dose after <sup>115</sup>Ag comes out
+              0.8 % above the annex’s and red marrow, bone surface, spleen and colon 0.5 to 1 % below). The muscle and
+              pancreas that the section adds to indium’s model, fed from transferrin at 0.2 and 0.001 d<sup>−1</sup>,
+              are taken out of indium’s fast pool of other soft tissue, which returns to plasma at the same
+              2.37 d<sup>−1</sup>, so that as much leaves transferrin as in indium’s own model. The section does not say
+              so; the annex shows it (added on top, the red marrow and bone surface of a 3-month-old after
+              <sup>115</sup>Ag swallowed come out 0.9 % low and the brain 0.3 to 0.45 % high at every age). Rhodium
+              formed in palladium’s soft-tissue pools is in its own pools of the same names, the two models having one
+              structure (sent to blood, the adult’s testes after <sup>101</sup>Ag inhaled come out 0.9 % low);</li>
+            <li><b>the elements of Part 3</b> (Publication 151, the section of each): magnesium, silicon, chlorine, potassium,
+              titanium, chromium, manganese, gallium, germanium, arsenic, bromine, rubidium, rhodium, palladium, cadmium,
+              indium, tin, hafnium, tantalum, tungsten, rhenium, osmium, platinum, gold, mercury, thallium, astatine and
+              francium as parents, each progeny with its own model and the tissues and rates the section adds; argon formed
+              from chlorine leaves tissue with a half-time of 15 minutes. Polonium formed from astatine enters blood at
+              Plasma 1, not at Plasma 2 as in lead chains: the Part 3 draft’s <sup>210</sup>At coefficients need it (with
+              Plasma 2 they come out 7–12 % lower).</li>
+          </ul>
+          <p>A progeny formed in a compartment that its model also has (the same tissue, of the same name) is in that
+            compartment, but the unspecific soft-tissue pools (ST0–ST2) of another element’s model are not its own,
+            except in the chains of lead, radium, thorium, uranium and the other actinides: there a member formed in the
+            pools of another progeny’s model takes its own pool of the same name, though not in those of the chain’s
+            parent. The ICRP’s coefficients show both: with a progeny’s pools foreign, the kidney doses of
+            <sup>225</sup>Ra and <sup>228</sup>Ra come out 6 to 13 % above the annex’s, and the tissues of the rest of the
+            body after <sup>229</sup>Th, <sup>241</sup>Np or <sup>249</sup>Cm 20 to 45 % below the ICRP’s for workers;
+            with the parent’s pools the members’ own, <sup>229</sup>Th and <sup>232</sup>Th come out 12 % higher.
+            Thorium formed in radium’s own bone volume,
+            exchangeable or not, returns to blood at the bone turnover rate. Formed
+            anywhere else it moves to its own blood at the rate the section gives: 1000 d<sup>−1</sup> from blood, a rate of
+            its own model from soft tissue, the bone turnover rate from bone volume. While a progeny is in its parent’s bone
+            volume, that bone volume is one of its own source regions, as the ICRP’s coefficients have it: the rest of the
+            body, over which it spreads its activity in tissues its model does not name, leaves the bone volume out
+            (caesium’s model has none, and for caesium formed from barium the rest of the body would otherwise be mostly
+            bone). As in the ICRP 60 system, the tissues that any member’s model names are the chain’s: of a member’s
+            activity in the rest of the body, each such tissue that its own model leaves out takes its share by mass, with
+            its own dose per transformation, and only what is left is spread over the remaining tissues. That is so for
+            the tissues that the members after it name. A tissue that only the members before it name is no part of its
+            rest of the body: it holds what is formed there, and nothing of what the member’s own model spreads from
+            blood (Publication 151 describes its progeny models so: the element’s model with compartments added for the
+            tissues of the models it is linked to). The ICRP’s coefficients show it: after <sup>129</sup>La, whose
+            barium and caesium lack lanthanum’s liver, kidneys, marrow and gonads, the doses to salivary glands, thymus
+            and breast come out 11 to 16 % below the ICRP’s for workers and the testes’ 9 % above with their rest of
+            the body spread over those tissues too. The shares are
+            the reference male’s at every age, for both sexes, the masses straight in age between the phantoms’; an organ
+            only the female has takes her mass over his rest of the body. Radon has a model for each sex: after thoron the
+            female’s shares are the male’s as everywhere, after <sup>222</sup>Rn they are by her own masses, as the
+            annex has each (her skin, spleen and ovaries differ by 5 to 25 % between the two); no rule that tells the two
+            apart was found. Her own masses hold where her model is her own: radon’s two models are one up to 10 years
+            and differ from 15, and at 5 and 10 years, where she has less brain and more adipose tissue than the male,
+            her shares are his (by her own there, her skin, spleen and ovaries come out 0.5 to 0.9 % high). The ICRP’s coefficients show the shares:
+            <sup>210m</sup>Bi, whose only progeny <sup>206</sup>Tl names skin, spleen, red marrow and gonads, comes out in
+            the adult female 16 % low in skin and 21 % high in ovaries by her own masses, and in the 10-year-old male
+            41 % low in testes with one dose per transformation for the whole rest of the body; with the shares every
+            tissue agrees at every age in both sexes, and so do the chains whose progeny name muscle
+            (<sup>82</sup>Sr, <sup>113</sup>Ag, <sup>129</sup>Ba). Thallium, bismuth and polonium as progeny in lead’s chains
+            name bone volume whether or not the chain puts anything there (with the mineral bone in the rest of the body of
+            the polonium formed from <sup>210</sup>Bi, the tissues its model does not name come out 5 to 8 % lower, by the
+            bone’s share of the mass at each age). A model with the marrow of trabecular and cortical bone has all the marrow
+            there, so that its rest of the body has none (counted twice, the tissues outside actinium’s named ones after
+            <sup>225</sup>Ra come out up to 5 % lower). Where a chain has such a model, the marrow’s share of another member’s
+            rest of the body is in those two regions and not in red and yellow marrow: the mass is the same, divided
+            otherwise, and the dose per transformation to the bone surface and the tissues near bone differs (as red and
+            yellow marrow, the bone surface dose after <sup>238</sup>U, whose thorium has that marrow, comes out 3 % below
+            the ICRP’s for workers, and a 10-year-old’s thymus dose after <sup>72</sup>Zn 2 % below the annex’s). And a
+            chain is followed as the ICRP’s calculations follow it, way by way from the parent down. A way from one
+            member to the next is followed if what comes by it, the next member’s own energy and that of everything
+            after it that is made through it, is at least a thousandth of what the whole chain emits over 50 years or
+            over its first year, with the alpha energy weighted by 20 or without; a member that no followed way reaches
+            is no member of the
+            chain, and the Decay chain tab names it. (With the cut-off at none every member is followed, though the
+            tissues that such a member’s model names take no share.) No publication states the rule; the ICRP’s
+            coefficients show it, four ways. A side member is left out: <sup>195m</sup>Hg, made by 0.34 % of the
+            <sup>195</sup>Tl after <sup>195m</sup>Pb, brings 0.0006 of that chain’s energy, but it lives 42 hours and
+            gathers in the kidneys, and with it followed the kidney dose after <sup>195m</sup>Pb inhaled comes out 0.5
+            to 0.7 % above the annex’s and the gonads’ 0.2 to 0.3 %; and the <sup>218</sup>At on a branch of 0.02 % of
+            <sup>218</sup>Po is none (with astatine’s thyroid among the chain’s tissues, the members after it leave it
+            out of their rest of the body, and a 3-month-old’s thyroid dose after radon comes out 10 % low), nor is the
+            <sup>230</sup>Th that grows in from <sup>234</sup>U, the <sup>234</sup>U from <sup>238</sup>Pu or the
+            <sup>239</sup>Pu from <sup>243</sup>Cm (with the tissues of these three counted, the adult female’s skin
+            dose comes out 20 % higher). A chain ends where too little is left, though members before that point emit
+            less: after <sup>235</sup>U the ICRP’s coefficients for workers have the chain down to <sup>223</sup>Ra
+            and not the <sup>219</sup>Rn, <sup>215</sup>Po, <sup>211</sup>Pb and <sup>211</sup>Bi after it, which
+            together bring 0.0009 of the energy (with them the effective dose comes out 0.08 % high, with nothing after
+            <sup>231</sup>Th 0.13 % low; so, it and every organ dose agree to the four figures given). And where a
+            member is made along two
+            ways, the lesser one is not followed if it brings less than that thousandth: the <sup>209</sup>Pb after
+            <sup>213</sup>Bi comes from <sup>213</sup>Po (97.91 %) and from
+            <sup>209</sup>Tl (2.09 %), and the ICRP’s coefficients have it without what <sup>209</sup>Tl leaves. It
+            shows after <sup>213</sup>Bi swallowed, where thallium formed in the gut is absorbed and gathers in the
+            testes: with that lead followed, the testes’ dose comes out 2.1 % high at 10 years and the colon’s 0.4 %.
+            Ways that bring more are followed (<sup>131</sup>I by way of <sup>131</sup>Te after <sup>131m</sup>Te,
+            <sup>95</sup>Nb by way of <sup>95m</sup>Nb). And the first year counts as well as the 50 years, for one
+            chain of the 1,252: the <sup>216</sup>At after <sup>228</sup>Pa, on a side branch, brings 0.0009 of the
+            chain’s energy over 50 years but 0.003 over the first year, when little of the <sup>228</sup>Th made
+            beside it has decayed. The workers’ coefficients have it: with it every organ dose after
+            <sup>228</sup>Pa is within 0.1 % of theirs, without it up to 0.5 % low. Any first stretch from 14 days to
+            6 years gives the same chains; a shorter one would bring in members those coefficients do not have
+            (<sup>226</sup>Ac after <sup>230</sup>Pa, <sup>220</sup>Ra and <sup>216</sup>Rn after <sup>224</sup>Ac).
+            Noble gases formed in the body follow the
+            OIR series’ generic model: to blood at 100 d<sup>−1</sup> from bone surface, 1.5 or 0.36 d<sup>−1</sup> from bone
+            volume, with a half-time of 30, 20 or 15 minutes from soft tissue (radon, xenon, krypton), exhaled at 1000
+            d<sup>−1</sup>. What such a gas decays to while it is in blood is in its own blood at once, as the ICRP’s
+            coefficients for <sup>226</sup>Ra have it: polonium entering blood is in a plasma compartment a fifth of
+            which goes straight to the kidneys, and moved there at 1000 d<sup>−1</sup>, as from a blood compartment its
+            model lacks, a quarter of the <sup>218</sup>Po (3 minutes) decays on the way and the kidney dose comes out
+            up to 4 % low. Activity secreted into the alimentary tract is reabsorbed with the element’s highest reference
+            f<sub>A</sub>, for polonium 0.1, the value the ICRP’s own calculations used. Where a section changes a model by
+            shares of its flows (the spleen’s share of the soft tissue, say), the same shares are applied to the children’s
+            models.</p>
+          <p>A progeny that its parent’s section does not name (yttrium from zirconium, say) falls back to simpler rules: in
+            a compartment its model also has, it is there; formed in bone volume it leaves at the parent’s rates; elsewhere it
+            returns to its blood at the rate of its own model’s intermediate soft tissue.</p>
+          <p>When progeny of other elements emit a tenth or more of a chain’s energy, the Coefficients tab says so: those
+            results rest on these rules, and can differ from the ICRP’s by more than its rounding (see below).</p>
+
+          <h3 id="help-numerics">How the calculation is done</h3>
+          <p>Each intake becomes one system of linear differential equations: the activity of every chain member in every
+            compartment, with transfer rates interpolated linearly in age between the reference ages (the rates change as
+            the child grows), and decay feeding each member’s progeny. The equivalent dose to each target region is the
+            activity in each source region times its dose per transformation (SEE in the ICRP 60 system, S in the ICRP
+            103 system), integrated over the commitment period; the dose per transformation also changes with age.
+            In the ICRP 60 system it goes from one phantom to the next by the weights DCAL gives the older phantom, read off
+            DCAL’s own dose rates: t<sup>0.3 + 0.7 (1 − t)<sup>10</sup></sup> in the first year (t in years),
+            x<sup>0.5 + 0.5 (1 − x)<sup>5</sup></sup> between 1 and 5 years (x the fraction of the interval) and the age
+            itself from 5 years on; in a chain with independent kinetics the shares of a member’s activity in the rest of
+            the body that count in other tissues change linearly in age, as DCAL has them, so that the dose there is a
+            product of the two. In the ICRP 103 system it follows a monotone cubic spline (PCHIP) through the six reference
+            ages, with a weighted interpolation in the first year that follows the growth curves of Publication 89.
+            Between two reference ages the dose per transformation is therefore one polynomial in the weights for every
+            source and target, and in the ICRP 60 system the
+            integrator carries, for each group of compartments that share a source region, the integral of their activity
+            weighted by each of its basis functions (two, or four for the products): the doses to all targets follow from
+            these exactly, at the end of each stretch.</p>
+          <p>The ICRP 103 system moves in steps, as the calculation behind the ICRP’s coefficients does: from the intake
+            on, the transfer rates and the dose per transformation are held over steps of a fortieth of a year (about nine
+            days), each at the value of the age the step starts at. Publication 158 describes both as changing continuously
+            with age (para 13 and eqs. 2.15–2.16), but its coefficients are those of the steps: for nuclides whose
+            model does not change with age (silver, cobalt, iridium, antimony, tellurium and others, by injection), a
+            continuous calculation is low for 3-month-olds by an amount that grows with the half-life — 0.1 % at
+            6 hours, 0.3 % at 17 hours, 1 % at 3 days, 1.2 to 1.8 % from 5 days on — by 0.2 to 0.35 % for 1-year-olds
+            and 0.1 % for 5-year-olds, which is what holding the values for the first days and following them half a step
+            late afterwards gives; the step that closes the gap is 9.0 to 9.1 days at each of the three ages. Three
+            elements are the exception: the ICRP’s coefficients for calcium and polonium taken in before the age of
+            1 year, and for zinc before 5 years, are those of steps of one day until the child is that old and of the
+            nine-day steps after, and so they are calculated here (the one step that reproduces them is 1.0 to 1.5 days
+            for 3-month-olds and 1.1 to 1.3 for zinc at 1 year, against 8.9 to 9.3 days for 23 other elements; in the
+            nine-day steps their 3-month-olds come out 0.7 to 1.4 % above the annex’s, and in one-day steps to the end
+            every tissue of the long-lived <sup>41</sup>Ca 0.1 % below it). No rule was found that tells these cases
+            from the others. Where the
+            rates change with age they are held too: <sup>90</sup>Sr at 3 months is 1.3 % low with both continuous, 0.8 %
+            with the dose per transformation in steps alone, 0.05 % with both in steps. The integrator then carries each
+            group’s number of transformations, and a dose grows over a step by the step’s dose per transformation times
+            the transformations in it, exactly. The rates are held step by step through the first year of life and for the
+            first three steps of any intake; after that they follow the same straight lines of age half a step late, which
+            is within 0.02 % of holding them all the way and saves restarting the integrator every nine days of
+            childhood. The
+            integrator is a variable-order backward differentiation method (NDF) with the exact sparse Jacobian,
+            restarted wherever a rate table has a corner; it crosses the commitment period in one to two thousand steps
+            however stiff the system (rates from 10<sup>−5</sup> to 4·10<sup>4</sup> d<sup>−1</sup>) and however long
+            the chain (a few hundred compartments for the actinide series). Specific
+            absorbed fractions are interpolated in energy as each system’s coefficients have them (for ICRP 60
+            photons the energy a photon leaves per kilogram, linear in energy, as in Publication 72; PCHIP for the
+            ICRP 103 SAFs), beta particles enter through their spectra.</p>
+          <p>A year has 365 days in the ICRP 103 system, as in the calculation behind the ICRP’s coefficients: the dose
+            is added up over 18,250 days for an adult and to the age of 25,550 days for a child, and a half-life given in
+            years is that many times 365 days. The decay data count a half-life in days by 365.25 to the year, and the
+            Decay chain tab shows it so. By that count a nuclide that lives years and stays in the body decays 0.07 %
+            more slowly, and every organ dose is above the OIR Data Viewer’s by the same amount: 0.06 % for
+            <sup>147</sup>Pm and <sup>252</sup>Cf, 0.05 % for <sup>55</sup>Fe and <sup>244</sup>Cm, 0.03 % for
+            <sup>133</sup>Ba, 0.02 % for <sup>60</sup>Co and <sup>90</sup>Sr, which leave the body sooner; and below it
+            where a progeny that lives years grows in (<sup>241</sup>Am from <sup>241</sup>Pu). With 365 days those
+            seven and 28 more are at the viewer’s four figures in the effective dose and in every organ, and in the
+            annex of Publication 158 the organ doses after <sup>55</sup>Fe, <sup>60</sup>Co, <sup>125</sup>Sb and
+            <sup>134</sup>Cs are 0.01 % off in the mean, by the other count 0.02 to 0.05 %.</p>
+          <p>The integrals keep the system small: for <sup>226</sup>Ra by ingestion, 571 equations with 1,747
+            coefficients. The ages at intake are separate integrations and run in parallel, each in a worker of its own,
+            as many at a time as the device has cores to spare; so do the inhalations behind radon at home. Before a run,
+            the foot of the settings sums up the model Calculate will solve — the nuclides the cut-off keeps, the
+            compartments, transfers and equations, and the number of integrations — and the Model and Decay chain tabs
+            show it. Results stay on their tabs when a setting is changed, marked as not of the current settings until
+            Calculate runs again.</p>
+          <p>The Model tab draws each systemic model of the ICRP 103 system as the ICRP’s figure of it stands
+            (Publication 158 and the drafts of Parts 2 and 3; a progeny’s model as the figure of its own element), with
+            the parts of the alimentary tract and anything else the figure does not show beside it and below; arrows from
+            outside the boxes name where activity comes in. A model without a figure of its own takes the figure of a model
+            with nearly the same compartments, where its arrows cross no more boxes than in a layout made for it; any other,
+            among them those of the ICRP 60 system, is laid out as the ICRP’s figures are — the blood down the middle, soft
+            tissue at the top, bone on the left, the liver and the gut on the right — or, where the tissues empty into the
+            excreta rather than back into the blood, with the blood on the left, the tissues beside it and the bladder and
+            the gut on the right; boxes that may stand on either side stand where the arrows cross the fewest other boxes.
+            The arrows go round the boxes, as the figures draw them.</p>
+          <p>After a calculation the Model tab can show where the activity is and where the dose comes from. Under
+            <b>Show</b>, <b>Activity in the body</b> fills each box of the drawing, as a bucket, to its share of the chosen
+            member’s activity in the whole body at a time after intake, and <b>Effective dose</b> to its share of the
+            committed effective dose received up to that time, or of its rate then, from the activity in the box: the
+            member’s, or the whole chain’s. The time is one of the calculation’s output times, ten to a decade from about a
+            minute and a half after intake, for one of its ages at intake; <b>Run through</b> moves it to the last. Each
+            compartment’s dose is its own, not a share of its source region’s: with a time series the integrator keeps the
+            integrals of every compartment apart (otherwise those of a member in a source region together), which takes
+            a tenth to a quarter longer. The drawing has one box for each part of the gut’s contents and for the
+            bladder’s, whichever copy of the alimentary tract the activity is in; with the whole chain, a nuclide counts
+            in the box of the same name, or, where it was formed in a compartment of another member’s model, in that
+            compartment’s box. What the drawing has no box for — the respiratory tract, the mouth and the oesophagus, and
+            the compartments a progeny is given where it is formed in a part of another member’s model that its own
+            model lacks — is listed under the slider with its share.</p>
+
+          <h3 id="help-checks">Checking it</h3>
+          <div id="dcHelpChecks">
+            <p>The coefficients this page calculates were compared with the ICRP’s own, at every age, for every case the
+            publications give: in the ICRP 60 system with Publication 119 (its corrected version; the coefficients of Publication 72),
+            in the ICRP 103 system with every coefficient printed in Publication 158 and the drafts of Parts 2 and 3, and with the
+            electronic annex that accompanies Publication 158, which gives every nuclide of its elements for injection, ingestion, inhalation
+            and gases, with the equivalent doses to the organs of the reference male and female.<sup>*</sup> The ICRP rounds its
+            printed coefficients to two significant figures, so a perfect calculation agrees with them to within about ±2.5–5 %;
+            the annex gives more digits.</p>
+            <div class="dc-table-wrap"><table class="dc-ref"><thead><tr><th>Committed effective dose</th><th>values</th><th>within 5 %</th><th>within 10 %</th><th>within 20 %</th></tr></thead><tbody>
+            <tr><td>ICRP 60, ingestion, against Publication 119 Table F.1</td><td class="num">4558</td><td class="num">99.6 %</td><td class="num">99.8 %</td><td class="num">100.0 %</td></tr>
+            <tr><td>ICRP 60, inhalation (Types F, M, S), against Table G.1</td><td class="num">9890</td><td class="num">99.7 %</td><td class="num">99.8 %</td><td class="num">99.9 %</td></tr>
+            <tr><td>ICRP 103, ingestion, against Publication 158 and the Part 2 draft</td><td class="num">744</td><td class="num">100.0 %</td><td class="num">100.0 %</td><td class="num">100.0 %</td></tr>
+            <tr><td>ICRP 103, inhalation, against Publication 158 and the Part 2 draft</td><td class="num">2214</td><td class="num">100.0 %</td><td class="num">100.0 %</td><td class="num">100.0 %</td></tr>
+            <tr><td>ICRP 103, ingestion, against the Part 3 draft</td><td class="num">342</td><td class="num">100.0 %</td><td class="num">100.0 %</td><td class="num">100.0 %</td></tr>
+            <tr><td>ICRP 103, inhalation (and gases), against the Part 3 draft</td><td class="num">804</td><td class="num">100.0 %</td><td class="num">100.0 %</td><td class="num">100.0 %</td></tr>
+            <tr><td>ICRP 103, ingestion, against the annex of Publication 158</td><td class="num">2526</td><td class="num">100.0 %</td><td class="num">100.0 %</td><td class="num">100.0 %</td></tr>
+            <tr><td>ICRP 103, inhalation (1 µm) and gases, against the annex</td><td class="num">5760</td><td class="num">100.0 %</td><td class="num">100.0 %</td><td class="num">100.0 %</td></tr>
+            <tr><td>ICRP 103, injection, against the annex</td><td class="num">1740</td><td class="num">100.0 %</td><td class="num">100.0 %</td><td class="num">100.0 %</td></tr>
+            <tr><td>ICRP 103, equivalent doses to organs (male and female), against the annex</td><td class="num">536798</td><td class="num">100.0 %</td><td class="num">100.0 %</td><td class="num">100.0 %</td></tr>
+            </tbody></table></div>
+            <p class="dc-note"><sup>*</sup> ICRP InMoP Electronic Annex v.1.23.2.2, dataset v.1.2 (2025.08.25), © ICRP, accompanying the ICRP
+            publication series on dose coefficients for intakes of radionuclides by members of the public. The comparisons read it
+            from a local copy; none of its values are part of this page.</p><p>Against the annex the agreement is far closer than the table’s 5 % asks: of its 10,026 effective
+            doses 99.8 % are within 0.1 %, 99.9 % within 0.2 % and all within 0.5 %; of the 536,798 organ doses
+            99.7 % are within 0.1 %, 99.9 % within 0.5 % and every one within 1 % (14 are more than 0.5 % off).</p><p>For adults the page was also compared with the ICRP’s coefficients for workers, which rest on the same systemic
+            models: the OIR Data Viewer for Publications 134, 137 and 141<sup>†</sup> gives, for an injection into blood, the effective dose
+            and the equivalent doses to the organs of both sexes for 572 nuclides, the lanthanides and actinides among them, for which the
+            publications for the public print effective doses only. Where a nuclide is in the annex too, the viewer’s values are the annex’s
+            for adults to four figures, unless the model for the public differs. Of the 572 effective doses 98.1 % are within 0.1 %, 99.3 % within 0.5 % and
+            99.8 % within 1 %, and of the 32,032 organ doses 99.7 % are within 2 % and 99.8 % within 5 %. Further off are
+            <sup>80</sup>Sr to <sup>83</sup>Sr, whose rubidium the calculation for the public treats otherwise, and a few nuclides
+            whose models for workers differ from the public’s in a detail. Antimony secreted into the gut is absorbed again at
+            0.05 for workers and at the 0.1 of antimony in food for the public: with 0.05, 19 of the 20 antimony isotopes agree with
+            the viewer to four figures and the last within 0.03 %. Mercury formed from lead has a model of its own for workers
+            (Publication 137 para 479) and the model of inorganic mercury for the public: the liver and spleen after
+            <sup>197m</sup>Pb are 1.6 and 1.9 % below the viewer’s, and with para 479’s model within 0.2 %, the kidneys apart.
+            After <sup>182</sup>Ir the thyroid is 2.2 % below the viewer and the gut walls up to 0.8 % above, by the rhenium and
+            osmium it forms, for a reason not found.</p>
+            <p class="dc-note"><sup>†</sup> OIR Data Viewer for ICRP Publications 134, 137 and 141 (Occupational Intakes of Radionuclides, Parts 2 to 4),
+            © ICRP. The comparisons read it from a local copy; none of its values are part of this page.</p><p>In the ICRP 60 system the few values outside 10 % are single ages here and there and these, more than 10 % off
+            at two ages or more (– where Publication 119 gives the infant another f<sub>1</sub>). Most of the single ages are
+            intakes whose highest remainder tissue and highest weighted tissue get nearly the same dose: the remainder is
+            split or not by the second figure of the two doses (“Effective dose” above), so that half a percent in a
+            tissue’s dose can move e by a tenth. The others are rounding and the interpolations of the first year,
+            and <sup>212</sup>Pb and <sup>214</sup>Pb at 3 months, for which the database has other half-lives of two
+            polonium isotopes (“Progeny” above).
+            Between 5 and 10 % lie the values of <sup>193m</sup>Ir, whose radiations here are not those the ICRP
+            calculated with (“Decay data” under the ICRP 60 system).</p>
+            <div class="dc-table-wrap"><table class="dc-ref dc-ratios"><thead><tr><th rowspan="2">Intake</th><th colspan="6" class="group">Ratio, this page / Publication 119</th><th rowspan="2">Why</th></tr>
+            <tr><th class="age">3 months</th><th class="age">1 year</th><th class="age">5 years</th><th class="age">10 years</th><th class="age">15 years</th><th class="age">Adult</th></tr></thead><tbody>
+            <tr><td>Pu-246 ingestion (f1 0.0005)</td><td class="num">–</td><td class="num">0.84</td><td class="num">0.83</td><td class="num">0.85</td><td class="num">0.86</td><td class="num">0.86</td><td>ICRP 72 lets Pu-246 decay to Am-246 (39 min) instead of Am-246m (25 min), which its ICRP 38 file, DCAL and later data give and this page uses: with Am-246 the page comes within 4 % of ICRP 72 at every age and route</td></tr>
+            <tr><td>Pu-246 inhalation (Type F)</td><td class="num">0.89</td><td class="num">0.85</td><td class="num">0.85</td><td class="num">0.87</td><td class="num">0.87</td><td class="num">0.91</td><td>ICRP 72 lets Pu-246 decay to Am-246 (39 min) instead of Am-246m (25 min), which its ICRP 38 file, DCAL and later data give and this page uses: with Am-246 the page comes within 4 % of ICRP 72 at every age and route</td></tr>
+            <tr><td>Pu-246 inhalation (Type M)</td><td class="num">0.68</td><td class="num">0.66</td><td class="num">0.64</td><td class="num">0.60</td><td class="num">0.59</td><td class="num">0.60</td><td>ICRP 72 lets Pu-246 decay to Am-246 (39 min) instead of Am-246m (25 min), which its ICRP 38 file, DCAL and later data give and this page uses: with Am-246 the page comes within 4 % of ICRP 72 at every age and route</td></tr>
+            <tr><td>Pu-246 inhalation (Type S)</td><td class="num">0.65</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">0.59</td><td>ICRP 72 lets Pu-246 decay to Am-246 (39 min) instead of Am-246m (25 min), which its ICRP 38 file, DCAL and later data give and this page uses: with Am-246 the page comes within 4 % of ICRP 72 at every age and route</td></tr>
+            </tbody></table></div><p>In the ICRP 103 system single radionuclides, and chains whose members are isotopes of one element or short-lived,
+            agree within the rounding of the tables, and no coefficient differs from the ICRP’s by more than 10 % at any age.</p>
+          </div>
+
+          <h3 id="help-batch">Batch calculations</h3>
+          <p>The <b>Batch</b> tab calculates many coefficients at once, for one system and one route: the radionuclides
+            typed or pasted into its field (names such as Cs-137 or cs137, separated by commas, spaces or lines; an
+            element’s symbol stands for all its nuclides in the system), or chosen from the list that <b>Choose from the
+            list</b> opens — the system’s radionuclides to the left, narrowed by a search, an element, a half-life range,
+            a decay mode and whether the route has forms for them, and the chosen ones to the right, moved with the
+            buttons (the selected ones, or all that are shown), by double-clicking or with Enter. Each is calculated in all
+            its chemical and physical forms for the route or in its default one, for inhalation at each aerosol size ticked
+            (a gas or vapour has no aerosol size and is calculated once), at each age at intake ticked, with the tab’s
+            own decay chain cut-off (ICRP 103 system) and tolerance. By the route External each is calculated instead in
+            each geometry ticked, at each age (the adult only in the ICRP 60 system), all its ages in one request of a
+            few milliseconds; its table holds dose rates per Bq m<sup>−3</sup>, or per Bq m<sup>−2</sup> on the ground as
+            its Per column says, and if chosen FGR 12’s H<sub>E</sub> and every quantity with the progeny in equilibrium.
+            The count above the button says how many calculations that is. They run in the page’s workers, as many at a time as the device has cores to spare,
+            after any single calculation started meanwhile; the bar shows how far the batch has come and about how long
+            is left, and Stop ends it, keeping what is done. A calculation that fails is noted in its row and the batch
+            goes on.</p>
+          <p>Under the bar is what the table shows, which calculates nothing again when changed: the committed effective
+            dose, and if chosen the committed equivalent doses of the tissues weighted in it, of the remainder’s tissues
+            and of the others, in the ICRP 103 system for each sex as well; a row for each radionuclide, form and aerosol
+            size with the ages as columns, or a row for each age as well; and the digits. <b>Save as CSV</b> and <b>Save
+            as Excel</b> write the whole table, six significant figures in CSV and the full values in Excel, the
+            workbook with a second sheet of the settings.</p>
+
+          <h3 id="help-risk">Risk coefficients</h3>
+          <p>The <b>Risk</b> tab recalculates the ICRP’s detriment-adjusted nominal risk coefficients from the inputs its
+            recommendations give, tissue by tissue, beside the values it printed:</p>
+          <ul>
+            <li><b>ICRP 103 system</b> (Publication 103 Table 1 and Annex A): for each tissue the nominal risk R, lifetime
+              cases per 10 000 persons per Sv, is adjusted for lethality k and for the quality of life of those who survive,
+              R (k + q (1 − k)) with q = q<sub>min</sub> + (1 − q<sub>min</sub>) k, and weighted by the relative cancer-free
+              life lost l. Summed, this gives 5.7 × 10<sup>−2</sup> Sv<sup>−1</sup> for the whole population and
+              4.2 × 10<sup>−2</sup> Sv<sup>−1</sup> for adults; Table 1 lists the heritable part before the life-lost
+              weighting (para A 164).</li>
+            <li><b>ICRP 60 system</b> (Publication 60 Table 3 and Annex B): for each organ the probability of fatal cancer F,
+              with non-fatal cancers weighted by their lethality, F (2 − k), times the relative length of life lost l / l̄,
+              plus severe hereditary effects: 7.3 × 10<sup>−2</sup> Sv<sup>−1</sup> for the whole population and
+              5.6 × 10<sup>−2</sup> Sv<sup>−1</sup> for workers, the basis of its tissue weighting factors.</li>
+          </ul>
+          <p>The nominal risks themselves come from risk models fitted to the atomic bomb survivors and carried to other
+            populations with life tables and age weights that the publications do not give, so the calculation starts from
+            them; the tab shows for each tissue where its value comes from (the mix of excess relative and excess absolute
+            risk models, or another study) and the tissue weighting factor its relative detriment led to.</p>
+          <p>Once a dose coefficient is calculated, the tab also gives its <b>nominal detriment per becquerel</b> (for
+            external exposure, per second per unit concentration), two ways:
+            the committed effective dose times the total coefficient (5.7 × 10<sup>−2</sup> Sv<sup>−1</sup>, or 7.3 in the
+            ICRP 60 system), and tissue by tissue, each tissue’s detriment per sievert times its committed equivalent dose.
+            They agree when the dose is spread through the body and part when it gathers in a few tissues (iodine in the
+            thyroid gives about half), because the weighting factors are rounded and grouped detriments. Both are nominal
+            values for protection purposes: the coefficients are averages over the sexes and the ages at exposure, and the
+            ICRP does not recommend them, or effective dose, for the risk of an individual (Publication 103 paras 155–161,
+            A 164).</p>
+
+          <h3 id="help-radon">Radon and thoron at home</h3>
+          <p>For radon (<sup>222</sup>Rn) and thoron (<sup>220</sup>Rn) indoors the ICRP gives doses <b>per exposure</b>, not
+            per becquerel taken in: most of the dose comes from the short-lived progeny the air carries, as tiny unattached
+            clusters or attached to the aerosol, and is reckoned from their potential alpha energy concentration times the time
+            spent in it (mJ h m<sup>−3</sup>; 1 WLM = 3.54 mJ h m<sup>−3</sup>), or from the gas concentration through the
+            equilibrium factor F. The <b>Radon at home</b> tab calculates them as Publication 158 does (Section 32, Annex C),
+            with the method of Publication 137 (Annex A):</p>
+          <ul>
+            <li>each progeny nuclide (<sup>218</sup>Po, <sup>214</sup>Pb, <sup>214</sup>Bi; <sup>212</sup>Pb, <sup>212</sup>Bi)
+              in each mode of the home aerosol — unattached, nucleation and accumulation — is an inhalation calculated by this
+              page’s engine, with the regional deposition of Table C.1, the absorption of Table 32.1 and the element’s systemic
+              model. What is cleared to the alimentary tract is absorbed with the table’s f<sub>A</sub>, for lead too, not
+              f<sub>r</sub> × f<sub>A</sub>: lead’s s<sub>s</sub> is so high that all of it counts as soluble (Publication 137
+              para 414). Bismuth formed from lead takes its own f<sub>A</sub>, as if lead’s f<sub>r</sub> were 1 (the table’s
+              note);</li>
+            <li>Table C.1 gives the deposition of the 200 nm accumulation mode for radon progeny’s spread (σ<sub>g</sub> 2.0) only.
+              For thoron progeny’s narrower one (1.8) the page multiplies that row, region by region, by the ratio of the two
+              spreads’ deposition by the deposition model of Publication 66 (Chapter 5 and Annex D, with the errata of Publication
+              71 and Supporting Guidance 3, and the nasal deposit shared between ET<sub>1</sub> and ET<sub>2</sub> as in
+              Publication 130), the particles grown by the hygroscopic growth factor of Table 32.2, over the hours at home. The
+              model reproduces Table C.1 to 0.4 % (root mean square); the narrower spread deposits 4–9 % less in the bronchi,
+              bronchioles and alveoli, and 11–15 % less in the nose and throat;</li>
+            <li>per mode they are combined per unit potential alpha energy with the progeny’s activity ratios and the mean breathing
+              rate at home of each age: the ventilation rates of Table 2.1 over the hours spent at home asleep, sitting and in
+              light exercise of Table 2.2 (Table 32.3 prints them to two figures, 0.12 m<sup>3</sup> h<sup>−1</sup> at 3 months
+              for 0.1192). The modes are weighted by the unattached fraction f<sub>p</sub> and the nucleation share
+              f<sub>pn</sub> (Table 32.2), which you can change;</li>
+            <li>the gas itself adds its own dose per exposure, from the radon model (Annex C para C 18), with the volume of lung
+              air of Table C.3’s note: the adult male’s 3.858 L (Publication 137 para 639) scaled to the other ages and the female
+              by the functional residual capacity (Publication 66 Table 15), averaged over the sexes (the table prints 0.17 L at 3
+              months for 0.173).</li>
+          </ul>
+          <p>Against Publication 158 the page rounds to 191 of the 198 values that its Tables 32.7, 32.8, C.7, C.8 and C.9 print:
+            the radon progeny’s doses per exposure to their three figures at every age, the thoron progeny’s, the gases’ and those
+            of each nuclide in each mode to their two; the other seven are within 1.6 %. The tab also shows the coefficients the ICRP recommends for every age,
+            3 mSv per mJ h m<sup>−3</sup> for radon and 1 for thoron (paras 532–537), and an annual dose for a concentration and
+            the hours spent at home.</p>
+
+          <h3 id="help-external">External exposure</h3>
+          <p>The route <b>External</b> gives dose rate coefficients for a person outside the activity: in a cloud of
+            contaminated air, in contaminated water, standing on contaminated ground or over contaminated soil. Nothing is
+            taken into the body. The coefficient is the equivalent dose rate to each tissue, and the effective dose rate, per
+            unit concentration around the body: Sv s<sup>−1</sup> per Bq m<sup>−3</sup> of air, water or soil, or per Bq
+            m<sup>−2</sup> of ground (per hour or per year if chosen), as the US Environmental Protection Agency’s Federal
+            Guidance Reports give them: Report 15 (2019, revised in July 2025) in the ICRP 103 system, Report 12 (1993) in the
+            ICRP 60 system. The page does not copy the reports’ table of each nuclide. It adds up each nuclide’s radiations
+            with the reports’ own doses per photon and per electron of a single energy, as the reports do, so that every
+            radionuclide of the decay data is covered (838 of Publication 38 and <sup>193m</sup>Ir, 1252 of Publication 107, more with ENSDF), noble
+            gases and nuclides of seconds among them:</p>
+          <ul>
+            <li><b>Photons</b>: the reports’ monoenergetic coefficients. FGR 15 gives 29 tissues of the stylised phantoms of
+              Han et al. at six ages (newborn, 1, 5, 10 and 15 years, and the reference adult, which takes the adult phantom for
+              the male and the 15-year-old’s for the female) at 13 energies from 10 keV to 5 MeV; FGR 12 gives 25 organs of the
+              Cristy–Eckerman adult hermaphrodite at 12 energies. Each photon line of 10 keV or more counts at its yield, the
+              coefficient interpolated in the logarithms of energy and dose rate by a monotone cubic (PCHIP; the cubic of the
+              last interval above 5 MeV), FGR 15’s zeros taken as 10<sup>−100</sup> as its authors took them.</li>
+            <li><b>Bremsstrahlung</b>: beta particles slowing down in the medium (soil for the ground) give off photons whose
+              spectrum the reports’ Appendix C builds from the scaled spectra of Seltzer and Berger (its eq. C-2), here
+              interpolated by PCHIP in k/T and in ln T; their dose follows from the same monoenergetic coefficients. It is all a
+              pure beta emitter gives the tissues under the skin. FGR 12 read its bremsstrahlung from a file calculated
+              beforehand (DCAL’s manual, section 11.1), and its tables have none for beta spectra ending below 0.1 MeV, so the
+              ICRP 60 system leaves it out there too: FGR 12 gives tritium, Ni-63, Zr-93 and the other pure beta emitters whose
+              spectra end under 67 keV nothing, Sm-151 (76 keV) its 21.5 keV photons and its electrons alone, and Bk-249
+              (126 keV) its bremsstrahlung as well. FGR 15 has it for every beta spectrum.</li>
+            <li><b>Electrons</b>: their dose to the skin, 70 µm deep, from FGR 12’s DOSFACTER curves (its Figs. II.24–II.26,
+              which FGR 15 uses too), over the beta spectrum, taken as a PCHIP of its tabulated values, and the conversion and
+              Auger electrons. From the ground they are counted at 1 m and must have 0.37 MeV to get there; FGR 15 starts them at
+              the surface, its photons 3 mm deep (0.5 g cm<sup>−2</sup>, for the ground’s roughness). FGR 12’s ground is a smooth
+              plane.</li>
+            <li><b>Effective dose</b>: in the ICRP 103 system, Publication 103’s tissue weighting factors on the hermaphrodite
+              phantoms, as FGR 15 applies them (gonads the mean of testes and ovaries, prostate/uterus the mean of the two, the
+              remainder the mean of its 13 tissues, the skin with its electrons). In the ICRP 60 system, Publication 60’s
+              weighting factors with the remainder of Publication 72, mass-weighted with the splitting rule, without the
+              extrathoracic airways, which FGR 12’s phantom does not have; and beside it the quantity FGR 12 tabulates, the
+              effective dose equivalent H<sub>E</sub> of ICRP 26 (gonads 0.25, breast 0.15, red marrow and lung 0.12, thyroid and
+              bone surface 0.03, the five highest of the other organs 0.06 each, the skin left out). FGR 12 gives the effective
+              dose of ICRP 60 too, for photons of single energies only (its Tables II.4–II.15): this weighting reproduces it
+              within 0.7 % at every energy and geometry.</li>
+            <li><b>Progeny</b>: the reports’ coefficients are of the nuclide alone, and so is the page’s first column. Beside it
+              is the nuclide with its progeny in equilibrium: each member that lives less long than the parent and is formed
+              only from members that do, at its activity per becquerel of the parent once the chain is in equilibrium — the
+              branching fraction in secular equilibrium, more where the parent’s half-life is not much longer (transient
+              equilibrium, λ<sub>i</sub>/(λ<sub>i</sub> − λ<sub>P</sub>) at each step: 1.15 Bq of La-140 per Bq of Ba-140).
+              The Decay chain tab lists these activities, each member’s own coefficient and its share, and how long the chain
+              takes to come within 1 % of equilibrium: 17 minutes for Cs-137 and Ba-137m, 1.6 million years for the whole
+              U-238 series. A member that lives as long as its parent or longer never comes into equilibrium with it (Am-241
+              from Pu-241, Pb-210 from Rn-222): its dose rate depends on how long the parent has been there, and its own
+              coefficient is the one to add.</li>
+            <li><b>Not included</b>, as in the reports: the neutrons of spontaneous fission; shielding by buildings, clothes or
+              the ground’s unevenness; the embryo and fetus.</li>
+          </ul>
+          <p>Checked against the reports’ own coefficients, read from local copies (none of their nuclide tables are part of
+            the page), with the system’s own decay data:</p>
+          <div class="dc-table-wrap"><table class="dc-ref"><thead><tr><th>External exposure</th><th>values</th><th>within 1 %</th><th>within 2 %</th><th>within 5 %</th></tr></thead><tbody>
+            <tr><td>ICRP 103 system, e, against FGR 15 (2025): 1252 nuclides, 7 geometries, 6 ages</td><td class="num">51576</td><td class="num">99.90 %</td><td class="num">99.95 %</td><td class="num">100.00 %</td></tr>
+            <tr><td>… the equivalent dose rates of its 29 tissues</td><td class="num">1495704</td><td class="num">99.89 %</td><td class="num">99.94 %</td><td class="num">99.97 %</td></tr>
+            <tr><td>ICRP 60 system, H<sub>E</sub>, against FGR 12: 825 nuclides, 7 geometries, the adult</td><td class="num">5628</td><td class="num">99.82 %</td><td class="num">100.00 %</td><td class="num">100.00 %</td></tr>
+            <tr><td>… the dose rates of its 25 organs</td><td class="num">140700</td><td class="num">99.78 %</td><td class="num">99.99 %</td><td class="num">100.00 %</td></tr>
+          </tbody></table></div>
+          <p>The few beyond 2 % are in FGR 15, where tritium’s dose rate hangs on the ends of the data: its 18.6 keV beta
+            particles give bremsstrahlung above 10 keV only from the top of their spectrum (up to 3 % in e, more in single
+            tissues on the ground). FGR 12’s pure beta emitters come out up to 1.2 % high in H<sub>E</sub>, as DCAL’s manual
+            says bremsstrahlung calculated directly, as here, differs a little from FGR 12’s file. ICRP 38 names the isomers of
+            Rh-102 and Ta-180
+            the other way round from later data; the comparison pairs them by half-life, as the page’s names do.</p>
+
+          <h3 id="help-data">Data and where they come from</h3>
+          <div class="dc-table-wrap"><table class="dc-ref">
+            <tbody>
+              <tr><th>ICRP 60 system</th><td>The biokinetic models, specific absorbed fractions (Cristy–Eckerman phantoms), absorbed fractions, ICRP 38 decay data and batch files of DCAL (Eckerman and Leggett, ORNL/TM-2001/190), distributed by Oak Ridge National Laboratory; read by <code>dose_coefficients/scripts/gen-dose-icrp60.mjs</code>. The airways’ absorbed fractions for alpha particles and electrons are the algebraic functions of ICRP Publication 66, Annex H (Tables H.7 to H.9); the deposition in the thorax at 1 µm is Publication 71’s table of regional deposition. The form of Publication 38’s printed tables – the figures, the three categories, the 0.1 % and the 32 and 175 radiations, the series and groups – as Endo, Tamura and Yamaguchi describe it (JAERI-Data/Code 99-035, 1999, Appendix A); the page makes the tables’ lines from the file’s.</td></tr>
+              <tr><th>ICRP 103 decay data</th><td>ICRP Publication 107 (Endo and Eckerman): the data files of its <a href="https://www.icrp.org/publication.asp?id=ICRP%20Publication%20107" target="_blank" rel="noopener">supplementary data</a> on the ICRP’s site, with the index file as corrected in the corrigenda of Publication 107 (2021; only atomic masses changed, which the page does not use). Copyright © 2008 A. Endo and K.F. Eckerman, used for non-profit purposes under their licence, whose notices accompany the data (<code>LICENSE.TXT</code> and <code>LICENSE_DECDATA.TXT</code> in <code>dose_coefficients/data/icrp103/decay/</code>).</td></tr>
+              <tr><th>Decay data from ENSDF</th><td>Made by <code>dose_coefficients/scripts/gen-dose-ensdf.mjs</code> from the release of ENSDF named in the Decay data setting, kept by the National Nuclear Data Center for the Nuclear Structure and Decay Data network (<a href="https://www.nndc.bnl.gov/ensdf/" target="_blank" rel="noopener">nndc.bnl.gov/ensdf</a>), into <code>dose_coefficients/data/ensdf/</code>; with the atomic relaxation data of ENDF/B-VIII.0 (EPICS2017; <code>dose_coefficients/data/atomic/</code>), conversion coefficients fitted to those EDISTR04 printed in the supplementary data of Publication 107 (<code>dose_coefficients/data/icc/</code>, under the licence of the ICRP-07 data files, whose notice goes with them) and capture fractions fitted to the release’s own (<code>capture.json</code>).</td></tr>
+              <tr><th>Specific absorbed fractions</th><td>The supplementary data of ICRP Publications 133 and 155 (© ICRP), for the twelve reference individuals; Publication 155’s adult files revise Publication 133’s for electrons and alphas.</td></tr>
+              <tr><th>External exposure</th><td>The monoenergetic dose rate coefficients of Federal Guidance Report 15 (EPA-402-R-19-002, revised July 2025; the Mono_Coefficients of its data files, fgr15_data_2025_05_28.zip) and Federal Guidance Report 12 (EPA-402-R-93-081; Tables II.4–II.6 and II.12–II.15, as distributed with DCAL), with FGR 12’s electron skin doses (Figs. II.24–II.26) and bremsstrahlung spectra (Tables C.1–C.3), all from the US Environmental Protection Agency and Oak Ridge National Laboratory; read by <code>dose_coefficients/scripts/gen-dose-external.mjs</code> into <code>dose_coefficients/data/external/</code>. The reports’ tables of each nuclide are not part of this page; the tests compare with local copies.</td></tr>
+              <tr><th>Radon at home</th><td>Transcribed from Publication 158 (Tables 32.1, 32.2, 32.3, C.1 and the lung-air volumes of Table C.3, the hours at home of Table 2.2 and the ventilation rates of Table 2.1; <code>dose_coefficients/data/icrp103/radon.json</code>), Publication 137 (potential alpha energies, Table A.1; activity ratios of the progeny, paras A80–A81; the adult male’s volume of lung air, para 639; <code>dose_coefficients/js/radon.js</code>) and Publication 66 (functional residual capacities, Table 15), © ICRP. The deposition of thoron progeny’s accumulation mode is this site’s, by the deposition model of Publication 66 with the reference values of its Table 15 (<code>dose_coefficients/scripts/lib/hrtm-deposition.mjs</code>). The ICRP’s own tables of doses per exposure are not part of this page; the tests compare with local copies.</td></tr>
+              <tr><th>Risk coefficients</th><td>Transcribed from Publication 60 (Annex B Tables B-17 to B-20, Tables 3 and 4) and Publication 103 (Annex A Tables A.4.1, A.4.2 and A.4.5, Table 1), © ICRP: the nominal risks and the lethality, quality-of-life and life-lost factors the calculation uses, and the printed results it is compared with (<code>dose_coefficients/js/risk.js</code>).</td></tr>
+              <tr><th>ICRP 103 models</th><td>Transcribed from Publication 158 and the consultation drafts of Parts 2 and 3: absorption parameters, f<sub>A</sub> values and systemic transfer coefficients of each element, the deposition of Table A.1, the respiratory and alimentary tract models of Chapter 2; and from the progeny sections of Publications 134, 137, 141 and 151, the models of progeny formed in the body. The ICRP’s own dose coefficient tables are not part of this page; the tests compare with local copies.</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3 id="help-limits">What it does not do</h3>
+          <ul>
+            <li>Intakes by the embryo and fetus, and by infants through breast milk (Publications 88 and 95).</li>
+            <li>Wounds as such (the NCRP wound model), and occupational exposure (the OIR series for workers). Direct uptake
+              to blood is calculated in the ICRP 103 system (route Injection).</li>
+            <li>Radon and thoron in workplaces, mines and caves (Publication 137), and actinon (<sup>219</sup>Rn); homes are on
+              the Radon at home tab.</li>
+            <li>Argon, krypton and xenon as intakes: the ICRP treats them as external exposure to the gas around the body,
+              which the route External gives.</li>
+          </ul>
+
+          <h3 id="help-refs">References</h3>
+          <div class="dc-table-wrap"><table class="dc-ref">
+            <tbody>
+              <tr><td>ICRP 30, 38</td><td>Limits for intakes of radionuclides by workers (1979–1988); Radionuclide transformations (1983).</td></tr>
+              <tr><td>ICRP 56, 67, 69, 71, 72</td><td>Age-dependent doses to members of the public from intake of radionuclides, Parts 1–5 (1990–1996); Part 5 compiles the coefficients.</td></tr>
+              <tr><td>ICRP 60, 103</td><td>The 1990 and 2007 Recommendations of the ICRP.</td></tr>
+              <tr><td>ICRP 66, 130</td><td>Human respiratory tract model (1994); Occupational intakes of radionuclides Part 1, with the revised model (2015).</td></tr>
+              <tr><td>ICRP 89, 100, 107, 110, 143</td><td>Reference values (2002); Human alimentary tract model (2006); Nuclear decay data (2008; corrigenda 2021); Adult and paediatric reference computational phantoms (2009, 2020).</td></tr>
+              <tr><td>ICRP 119</td><td>Compendium of dose coefficients based on ICRP Publication 60 (2012; corrected version with the corrigenda of Publication 123, 2013).</td></tr>
+              <tr><td>ICRP 133, 155</td><td>Specific absorbed fractions for reference adults (2016) and reference paediatric individuals (2023).</td></tr>
+              <tr><td>ICRP 134, 137, 141, 151</td><td>Occupational intakes of radionuclides, Parts 2–5 (2016–2022); the element sections give the models of progeny formed in the body.</td></tr>
+              <tr><td>ICRP 158</td><td>Dose coefficients for intakes of radionuclides by members of the public: Part 1. Ann. ICRP 53(4–5), 2024.</td></tr>
+              <tr><td>EIR Part 2</td><td>Dose coefficients for intakes of radionuclides by members of the public: Part 2. ICRP draft for consultation.</td></tr>
+              <tr><td>EIR Part 3</td><td>Dose coefficients for intakes of radionuclides by members of the public: Part 3. ICRP draft for consultation.</td></tr>
+              <tr><td>InMoP annex</td><td>ICRP InMoP Electronic Annex v.1.23.2.2, dataset v.1.2 (2025), accompanying the series on dose coefficients for intakes of radionuclides by members of the public; used here only to check the results.</td></tr>
+              <tr><td>Samuels, Marsh and Leggett 2023</td><td>An age- and sex-specific biokinetic model for radon. J. Radiol. Prot. 43, 041502; its adult male’s organ doses after radon, thoron and actinon, with Publication 137’s radon model and with Publication 158’s, used here only to check the results.</td></tr>
+              <tr><td>FGR 12</td><td>Eckerman KF, Ryman JC. External exposure to radionuclides in air, water, and soil. Federal Guidance Report No. 12, EPA-402-R-93-081 (1993).</td></tr>
+              <tr><td>FGR 15</td><td>Bellamy MB, Dewji SA, Leggett RW et al. External exposure to radionuclides in air, water, and soil. Federal Guidance Report No. 15, EPA-402-R-19-002 (2019; revised July 2025), and ORNL/SPR-2025/3803, the review behind the revision.</td></tr>
+              <tr><td>ORNL/TM-2001/190</td><td>Eckerman KF, Leggett RW et al. User’s guide to the DCAL system (2006).</td></tr>
+              <tr><td>ORNL/TM-8381, ORNL/TM-12351</td><td>Cristy M, Eckerman KF. Specific absorbed fractions of energy at various ages from internal photon sources (1987); SEECAL (1993).</td></tr>
+              <tr><td>Fell, Phipps and Smith 2007</td><td>The internal dosimetry code PLEIADES. Radiat. Prot. Dosim. 124(4), 327–338.</td></tr>
+              <tr><td>JAERI-Data/Code 99-035</td><td>Endo A, Tamura T, Yamaguchi Y. Compilation of nuclear decay data used for dose calculations: data for radionuclides not listed in ICRP Publication 38 (1999); its Appendix A describes the form of Publication 38’s tables.</td></tr>
+              <tr><td>ICRP database</td><td>The ICRP Database of Dose Coefficients: Workers and Members of the Public (ICRP CD 1), with the coefficients of Publications 68 and 72 for each tissue and ten integration times; used here only to check the results.</td></tr>
+              <tr><td>Fritsch and Carlson 1980</td><td>Monotone piecewise cubic interpolation. SIAM J. Numer. Anal. 17, 238–246.</td></tr>
+            </tbody>
+          </table></div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <footer></footer>
+  <script src="./resources/js/kvot-errors.js?v=20260921"></script>
+  <script src="./resources/js/kvot-safe.js?v=20260911"></script>
+  <script src="./resources/js/kvot-actions.js?v=20260902"></script>
+  <script src="./resources/js/kvot-icons.js?v=20260902"></script>
+  <script src="./resources/js/site.js?v=20261209"></script>
+  <script>
+    KVOT.renderHeader('Dose Coefficients');
+    KVOT.renderNav('dose_coefficients.html');
+    KVOT.renderFooter();
+  </script>
+  <!--
+      dose_coefficients/js/ui.js      this page's script, which starts the ui-*.js modules beside it (ui-base.js lists them)
+      dose_coefficients/js/worker.js  the calculations, in module workers (dose60.js and dose103.js with their models, external.js, radon.js)
+      kvot-info.js                    the (i) next to each setting and its panel (its topics: dose_coefficients/js/ui-topics.js)
+      ensdf/js/ensdf-sources.js       the releases of ENSDF opened in this browser, which the ENSDF pages share
+  -->
+  <script src="./resources/js/kvot-info.js?v=20261004a"></script>
+  <script src="./ensdf/js/ensdf-sources.js?v=20261006"></script>
+  <script type="module" src="./dose_coefficients/js/ui.js?v=20261209a"></script>
+</body>
+</html>
