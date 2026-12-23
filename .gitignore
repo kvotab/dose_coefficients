@@ -5,7 +5,5 @@
 __pycache__/
 *.pyc
 
-# SKB's code test case for erosion_corrosion/tests (make-local-fixtures.py); not ours to publish
-# JMPReader.jl's test tables for smui/tests/test_jmp.py (fetch-jmp-fixtures.py); not ours
 # The ICRP's own dose coefficients for dose_coefficients/tests (make-local-fixtures.py); not ours to publish
 dose_coefficients/tests/local/
